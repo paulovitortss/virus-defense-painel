@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virus Defense · Painel</title>
+<!--
+  Painel do Virus Defense: nossas estatísticas anônimas do jogo (tabela vd_events no Supabase,
+  enviadas por src/analytics/own.ts). Painel público, sem senha (publicado no GitHub Pages).
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --surface-0: #f4f4f2; --surface-1: #fcfcfb; --border: #e3e2de;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #85847f;
+    --grid: #ecebe7; --series-1: #2a78d6; --series-2: #eb6834;
+    --good: #0b7a3e; --tip-bg: #0b0b0b; --tip-fg: #fcfcfb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-0: #111110; --surface-1: #1a1a19; --border: #2c2c2a;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+      --grid: #262624; --series-1: #3987e5; --series-2: #d95926;
+      --good: #3fbf6f; --tip-bg: #f0efec; --tip-fg: #111110;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #111110; --surface-1: #1a1a19; --border: #2c2c2a;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
+    --grid: #262624; --series-1: #3987e5; --series-2: #d95926;
+    --good: #3fbf6f; --tip-bg: #f0efec; --tip-fg: #111110;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+  h1 { font-size: 20px; margin: 0; flex: 1; min-width: 180px; }
+  h1 small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--surface-1); color: var(--text-secondary); padding: 6px 12px; font: inherit; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); }
+  .btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--text-secondary); }
+  .tile .v { font-size: 28px; font-weight: 650; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .tile .s { font-size: 12px; color: var(--text-muted); }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+  .card h2 { font-size: 14px; margin: 0 0 2px; }
+  .card p.sub { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
+  .wide { grid-column: 1 / -1; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: -4px 0 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  svg .lbl { fill: var(--text-secondary); }
+  svg .gl { stroke: var(--grid); stroke-width: 1; }
+  .hit { fill: transparent; cursor: default; }
+  .bars { display: flex; flex-direction: column; gap: 7px; }
+  .row { display: grid; grid-template-columns: 120px 1fr 64px; align-items: center; gap: 8px; font-size: 13px; }
+  .row .name { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .track { height: 14px; }
+  .row .bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--series-1); min-width: 2px; }
+  .row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+  td { padding: 5px 6px; border-bottom: 1px solid var(--grid); }
+  td.n, th.n { text-align: right; }
+  .muted { color: var(--text-muted); }
+  .empty { color: var(--text-muted); font-size: 13px; padding: 18px 0; text-align: center; }
+  #tip { position: fixed; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+  .err { color: #d03b3b; font-size: 13px; }
+  @media (max-width: 520px) { .row { grid-template-columns: 92px 1fr 52px; } .grid { grid-template-columns: 1fr; } }
+  .bad { color: #d03b3b; font-weight: 600; }
+  .feed { max-height: 360px; overflow: auto; font-size: 12.5px; }
+  .feed div { display: grid; grid-template-columns: 52px 44px 64px 1fr; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--grid); }
+  .feed .t { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .feed .p { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+
+</head>
+<body>
+<div id="tip"></div>
+
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <h1>Virus Defense · Painel<small id="updated">Carregando…</small></h1>
+    <div class="seg" id="range" role="group" aria-label="Período">
+      <button data-d="1">Hoje</button><button data-d="7">7 dias</button><button data-d="14">14 dias</button><button data-d="30">30 dias</button><button data-d="90">90 dias</button>
+    </div>
+    <button class="btn" id="refresh">Atualizar</button>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="grid">
+    <div class="card wide"><h2>Jogadores por dia</h2><p class="sub">Aparelhos diferentes que abriram o jogo em cada dia (horário de Brasília).</p><div class="legend"><span><i style="background:var(--series-1)"></i>Jogadores</span><span><i style="background:var(--series-2)"></i>Novos</span></div><div id="chUsers"></div></div>
+    <div class="card wide"><h2>Dificuldade por nível</h2><p class="sub">Partidas no período, por nível. Vitória % = jogadores que venceram ÷ jogadores que tentaram. Em vermelho: menos de 50%.</p><div id="levels"></div></div>
+    <div class="card wide"><h2>Erros</h2><p class="sub">Falhas registradas pelo app no período (travamentos, telas que quebraram, anúncios e compras que falharam), agrupadas por lugar e mensagem. "Fatal" = o app fechou.</p><div id="errors"></div></div>
+    <div class="card"><h2>Recompensa diária</h2><p class="sub">Coletas por dia da sequência (quantos chegam ao dia 7) e quem aceitou receber lembretes.</p><div id="daily"></div></div>
+    <div class="card"><h2>Onde os jogadores param</h2><p class="sub">Último nível de cada jogador do período. "Sumiram" = sem abrir o jogo há 3 dias ou mais.</p><div id="stops"></div></div>
+    <div class="card"><h2>Ao vivo</h2><p class="sub">Últimos 40 eventos recebidos (qualquer período). Aparelho = 4 primeiros caracteres do id anônimo.</p><div id="feed" class="feed"></div></div>
+    <div class="card"><h2>Minutos por jogador</h2><p class="sub">Tempo médio com o jogo aberto, por jogador, em cada dia.</p><div id="chMinutes"></div></div>
+    <div class="card"><h2>Partidas e anúncios por dia</h2><p class="sub">Partidas começadas e anúncios vistos (vídeos completos + intersticiais).</p><div class="legend"><span><i style="background:var(--series-1)"></i>Partidas</span><span><i style="background:var(--series-2)"></i>Anúncios</span></div><div id="chGames"></div></div>
+    <div class="card"><h2>Anúncios por local</h2><p class="sub">Onde no jogo os anúncios foram vistos.</p><div id="ads"></div></div>
+    <div class="card"><h2>Compras</h2><p class="sub">Compras dentro do app por produto.</p><div id="buys"></div></div>
+    <div class="card"><h2>Telas abertas</h2><p class="sub">Quantas vezes cada tela foi aberta no período.</p><div id="screens"></div></div>
+    <div class="card"><h2>Duração das sessões</h2><p class="sub">Quanto tempo cada visita ao jogo durou.</p><div id="sessions"></div></div>
+    <div class="card"><h2>Horário de jogo</h2><p class="sub">Jogadores ativos em cada hora do dia (Brasília), somando o período.</p><div id="chHours"></div></div>
+    <div class="card"><h2>Retenção</h2><p class="sub">Dos que instalaram em cada dia, quantos voltaram 1, 3 e 7 dias depois.</p><div id="retention"></div></div>
+    <div class="card"><h2>Aparelho, versão e idioma</h2><p class="sub">Jogadores ativos no período.</p><div id="platforms"></div></div>
+    <div class="card"><h2>Eventos</h2><p class="sub">Tudo o que o app registrou no período.</p><div id="events"></div></div>
+  </section>
+</div>
+
+<script>
+const URL_RPC = 'https://zcpuxpxdjzzpwgcshurk.supabase.co/rest/v1/rpc/vd_dashboard';
+const KEY = 'sb_publishable_LM35keCFD0VFEpeVAY-jHA_zszXqTss';
+const LS_DAYS = 'vd-dashboard-days';
+
+const SCREENS = { menu: 'Menu', partida: 'Partida', loja: 'Loja', arsenal: 'Arsenal (melhorias)', liga: 'Liga' };
+const EVENTS = { session_start: 'Abriu o jogo', session_end: 'Saiu do jogo', screen_view: 'Abriu uma tela',
+  level_start: 'Começou partida', level_end: 'Terminou partida', level_up: 'Passou de nível',
+  ad_rewarded: 'Vídeo premiado', ad_interstitial: 'Anúncio intersticial', ad_banner: 'Partida com banner',
+  earn_virtual_currency: 'Ganhou moedas/gemas', spend_virtual_currency: 'Gastou moedas/gemas',
+  upgrade_buy: 'Comprou melhoria', revive: 'Reviveu', iap_purchase: 'Compra no app', rank_up: 'Subiu de liga',
+  mode_intro: 'Viu modo novo', rescue: 'Resgate', chest: 'Baú', review_prompt: 'Pedido de avaliação',
+  help_pack: 'Pacote de ajuda', idle_claim: 'Coletou renda parada',
+  daily_reward: 'Recompensa diária', notify_permission: 'Respondeu às notificações', update_prompt: 'Aviso de atualização',
+  app_error: 'Erro no app', ad_unavailable: 'Anúncio não carregado' };
+const WHERE = { global: 'Travamento (JS)', tela: 'Tela quebrou', ad_rewarded: 'Vídeo premiado', ad_interstitial: 'Intersticial',
+  ads_init: 'AdMob ao iniciar', ads_consent: 'Consentimento', iap_purchase: 'Compra', iap_finish: 'Finalizar compra',
+  review: 'Pedido de avaliação', save_load: 'Ler progresso', save_write: 'Salvar progresso' };
+const PLACES = { reviver: 'Reviver', revive: 'Reviver', triplicar_vitoria: 'Triplicar vitória', pacote_ajuda: 'Pacote de ajuda',
+  moedas_gratis: 'Moedas grátis', gemas_gratis: 'Gemas grátis', bau_extra: 'Baú extra', inicio_partida: 'Início da partida', partida: 'Partida' };
+const SKUS = { no_ads: 'Sem anúncios', starter_pack: 'Pacote inicial', gems_small: 'Gemas P', gems_medium: 'Gemas M', gems_large: 'Gemas G' };
+const RESULTS = { win: 'vitória', lose: 'derrota', quit: 'desistiu' };
+const PLATFORMS = { ios: 'iPhone', android: 'Android' };
+
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+             set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+             del(k) { try { localStorage.removeItem(k); } catch {} } };
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dayLabel = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
+const minLabel = (m) => m >= 60 ? `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}` : `${fmt(m, m < 10 ? 1 : 0)} min`;
+const secLabel = (s) => s == null ? '—' : s >= 60 ? `${Math.floor(s / 60)}min${String(Math.round(s % 60)).padStart(2, '0')}` : `${fmt(s)}s`;
+
+let days = Number(ls.get(LS_DAYS)) || 14;
+let timer = null;
+
+// ---------- tooltip ----------
+const tip = $('tip');
+document.addEventListener('mousemove', (e) => {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.innerHTML = t.getAttribute('data-tip');
+  const w = tip.offsetWidth;
+  tip.style.left = Math.min(window.innerWidth - w - 8, e.clientX + 12) + 'px';
+  tip.style.top = (e.clientY - 34) + 'px';
+  tip.style.opacity = 1;
+});
+
+// ---------- charts ----------
+/** Vertical bar chart. series: [{key, color}] drawn side by side; one y axis from 0. */
+function columns(el, rows, xLabel, series, tipFn, h = 190, labelEvery = 0) {
+  if (!rows.length || rows.every((r) => series.every((s) => !r[s.key]))) { el.innerHTML = '<div class="empty">Sem dados no período</div>'; return; }
+  const W = Math.max(el.clientWidth, 280), padL = 34, padB = 22, padT = 10;
+  const max = Math.max(1, ...rows.flatMap((r) => series.map((s) => r[s.key] || 0)));
+  const step = niceStep(max), top = Math.ceil(max / step) * step;
+  const iw = W - padL, ih = h - padB - padT, slot = iw / rows.length;
+  const gap = 2, bw = Math.max(2, Math.min(28, (slot * 0.72 - gap * (series.length - 1)) / series.length));
+  const y = (v) => padT + ih - (v / top) * ih;
+  let g = '';
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line class="gl" x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v, step < 1 ? 1 : 0)}</text>`;
+  const every = labelEvery || Math.ceil(rows.length / Math.floor(iw / 44));
+  rows.forEach((r, i) => {
+    const cx = padL + slot * i + slot / 2, groupW = bw * series.length + gap * (series.length - 1);
+    series.forEach((s, j) => {
+      const v = r[s.key] || 0, x = cx - groupW / 2 + j * (bw + gap), yy = y(v), hh = padT + ih - yy;
+      if (hh > 0) g += `<path d="${roundTop(x, yy, bw, hh, Math.min(4, bw / 2))}" fill="${s.color}"/>`;
+    });
+    g += `<rect class="hit" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${ih}" data-tip="${esc(tipFn(r))}"/>`;
+    if (i % every === 0) g += `<text class="lbl" x="${cx}" y="${h - 6}" text-anchor="middle">${esc(xLabel(r))}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img">${g}</svg>`;
+}
+function roundTop(x, y, w, h, r) {
+  r = Math.min(r, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function niceStep(max) {
+  const raw = max / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+}
+/** Horizontal bars: [{name, value, note}] */
+function hbars(el, items, valueFmt = (v) => fmt(v)) {
+  if (!items.length) { el.innerHTML = '<div class="empty">Sem dados no período</div>'; return; }
+  const max = Math.max(1, ...items.map((i) => i.value));
+  el.innerHTML = '<div class="bars">' + items.map((i) => `
+    <div class="row" data-tip="${esc(`${i.name}: ${valueFmt(i.value)}${i.note ? ' · ' + i.note : ''}`)}">
+      <span class="name">${esc(i.name)}</span>
+      <span class="track"><span class="bar" style="display:block;width:${(i.value / max) * 100}%"></span></span>
+      <span class="num">${valueFmt(i.value)}</span>
+    </div>`).join('') + '</div>';
+}
+function table(el, head, rows) {
+  if (!rows.length) { el.innerHTML = '<div class="empty">Sem dados no período</div>'; return; }
+  el.innerHTML = `<table><thead><tr>${head.map((h) => `<th class="${h.n ? 'n' : ''}">${h.t}</th>`).join('')}</tr></thead><tbody>${
+    rows.map((r) => `<tr>${r.map((c, i) => `<td class="${head[i].n ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+
+
+// ---------- render ----------
+function render(d) {
+  const daily = d.daily || [];
+  const today = daily[daily.length - 1] || {};
+  const sum = (k) => daily.reduce((a, r) => a + (r[k] || 0), 0);
+  const plat = Object.fromEntries((d.platforms || []).map((p) => [p.platform, p.users]));
+  const periodUsers = (d.platforms || []).reduce((a, p) => a + p.users, 0);
+  const active = daily.filter((r) => r.users);
+  const avgPeriod = active.length ? active.reduce((a, r) => a + (r.avg_minutes || 0), 0) / active.length : 0;
+  const games = sum('games'), wins = sum('wins');
+
+  $('tiles').innerHTML = [
+    ['<span class="live"></span>Jogando agora', fmt(d.active_now), 'nos últimos 5 minutos'],
+    ['Jogadores hoje', fmt(today.users), `${fmt(today.new_users)} novos hoje`],
+    ['Tempo médio hoje', minLabel(today.avg_minutes || 0), 'por jogador'],
+    [days === 1 ? 'Jogadores hoje' : `Jogadores em ${days} dias`, fmt(periodUsers), `${fmt(sum('new_users'))} novos no período`],
+    ['iPhone / Android', `${fmt(plat.ios)} / ${fmt(plat.android)}`, 'jogadores no período'],
+    ['Partidas', fmt(games), games ? `${Math.round((wins / games) * 100)}% terminaram em vitória` : 'no período'],
+    ['Anúncios / compras', `${fmt(sum('ads'))} / ${fmt(sum('purchases'))}`, `tempo médio por dia: ${minLabel(avgPeriod)}`],
+    ['Jogadores desde o início', fmt(d.total_players), 'aparelhos diferentes'],
+  ].map(([k, v, s]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  const c1 = 'var(--series-1)', c2 = 'var(--series-2)';
+  columns($('chUsers'), daily, (r) => dayLabel(r.day), [{ key: 'users', color: c1 }, { key: 'new_users', color: c2 }],
+    (r) => `${dayLabel(r.day)} · ${fmt(r.users)} jogadores (${fmt(r.ios)} iPhone, ${fmt(r.android)} Android) · ${fmt(r.new_users)} novos · ${fmt(r.sessions)} sessões`);
+  columns($('chMinutes'), daily, (r) => dayLabel(r.day), [{ key: 'avg_minutes', color: c1 }],
+    (r) => `${dayLabel(r.day)} · ${minLabel(r.avg_minutes)} por jogador · ${minLabel(r.minutes)} no total`);
+  columns($('chGames'), daily, (r) => dayLabel(r.day), [{ key: 'games', color: c1 }, { key: 'ads', color: c2 }],
+    (r) => `${dayLabel(r.day)} · ${fmt(r.games)} partidas · ${fmt(r.wins)} vitórias · ${fmt(r.ads)} anúncios · ${fmt(r.purchases)} compras`);
+  columns($('chHours'), d.hours || [], (r) => `${r.hour}h`, [{ key: 'users', color: c1 }],
+    (r) => `${r.hour}h–${r.hour + 1}h · ${fmt(r.users)} jogadores`, 160, $('chHours').clientWidth > 420 ? 3 : 6);
+
+  table($('levels'), [{ t: 'Nível' }, { t: 'Jogadores', n: 1 }, { t: 'Partidas', n: 1 }, { t: 'Partidas por jogador', n: 1 },
+      { t: 'Vitória %', n: 1 }, { t: 'Derrotas', n: 1 }, { t: 'Desistências', n: 1 }, { t: 'Tempo p/ vencer', n: 1 }],
+    (d.levels || []).map((l) => {
+      const rate = l.players ? l.winners / l.players : 0;
+      return [`Nível ${l.lvl}`, fmt(l.players), fmt(l.attempts), fmt(l.players ? l.attempts / l.players : 0, 1),
+        `<span class="${l.players >= 3 && rate < 0.5 ? 'bad' : ''}">${Math.round(rate * 100)}%</span>`,
+        fmt(l.losses), fmt(l.quits), secLabel(l.win_s)];
+    }));
+
+  table($('errors'), [{ t: 'Onde' }, { t: 'Mensagem' }, { t: 'Vezes', n: 1 }, { t: 'Jogadores', n: 1 }, { t: 'Fatal', n: 1 }, { t: 'Última vez' }, { t: 'Aparelho' }],
+    (d.errors || []).map((e) => [esc(WHERE[e.where] || e.where),
+      `<span data-tip="${esc(e.stack || 'sem pilha')}">${esc(e.msg)}</span>`, fmt(e.count), fmt(e.users),
+      e.fatal ? `<span class="bad">${fmt(e.fatal)}</span>` : '0',
+      new Date(e.last_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+      esc(PLATFORMS[(e.last_device || '').split(' ')[0]] ? (e.last_device || '').replace(/^ios/, 'iPhone').replace(/^android/, 'Android') : e.last_device)]));
+  if (!(d.errors || []).length) $('errors').innerHTML = '<div class="empty">Nenhum erro no período 🎉</div>';
+
+  const n = d.notify || {};
+  hbars($('daily'), (d.daily_rewards || []).map((r) => ({ name: `Dia ${r.day}`, value: r.claims, note: `${fmt(r.doubled)} com vídeo x2` })), (v) => fmt(v));
+  if (n.asked) $('daily').insertAdjacentHTML('beforeend', `<p class="sub" style="margin-top:10px">Lembretes: ${fmt(n.granted)} de ${fmt(n.asked)} jogadores aceitaram (${Math.round((n.granted / n.asked) * 100)}%).</p>`);
+
+  hbars($('stops'), (d.stop_levels || []).map((s) => ({ name: `Nível ${s.level}`, value: s.players,
+    note: `${fmt(s.gone)} sumiram` })), (v) => fmt(v));
+
+  $('feed').innerHTML = (d.recent || []).length ? (d.recent || []).map((e) => {
+    const t = new Date(e.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    const p = e.params || {};
+    const extra = e.name === 'screen_view' ? (SCREENS[e.screen] || e.screen)
+      : [p.level != null ? `nível ${p.level}` : '', p.result && (RESULTS[p.result] || p.result), p.placement && (PLACES[p.placement] || p.placement), p.sku && (SKUS[p.sku] || p.sku),
+         p.fg_s != null ? secLabel(p.fg_s) : '', p.upgrade, p.where && (WHERE[p.where] || p.where), p.msg && String(p.msg).slice(0, 60), p.day != null && e.name === 'daily_reward' ? `dia ${p.day}` : ''].filter(Boolean).join(' · ');
+    return `<div><span class="t">${t}</span><span class="t">${esc(e.dev)}</span><span class="t">${esc(PLATFORMS[e.platform] || e.platform || '')}</span><span class="p">${esc(EVENTS[e.name] || e.name)}${extra ? ' · ' + esc(extra) : ''}</span></div>`;
+  }).join('') : '<div class="empty">Nenhum evento ainda</div>';
+
+  hbars($('ads'), (d.ad_placements || []).map((a) => ({
+    name: `${PLACES[a.placement] || a.placement}${a.name === 'ad_interstitial' ? ' (inter.)' : ''}`, value: a.count, note: `${fmt(a.users)} jogadores` })));
+  hbars($('buys'), (d.purchases || []).map((p) => ({ name: SKUS[p.sku] || p.sku, value: p.count, note: `${fmt(p.users)} jogadores` })));
+  hbars($('screens'), (d.screens || []).map((s) => ({ name: SCREENS[s.screen] || s.screen, value: s.views, note: `${fmt(s.users)} jogadores` })));
+  hbars($('sessions'), (d.session_lengths || []).map((s) => ({ name: s.bucket, value: s.sessions })), (v) => fmt(v));
+
+  const pct = (n, of, ok) => (!ok ? '<span class="muted">—</span>' : of ? `${Math.round((n / of) * 100)}%` : '0%');
+  table($('retention'), [{ t: 'Instalou em' }, { t: 'Novos', n: 1 }, { t: '1 dia', n: 1 }, { t: '3 dias', n: 1 }, { t: '7 dias', n: 1 }],
+    (d.retention || []).map((r) => [dayLabel(r.cohort), fmt(r.installs), pct(r.d1, r.installs, r.age >= 1), pct(r.d3, r.installs, r.age >= 3), pct(r.d7, r.installs, r.age >= 7)]));
+
+  const ver = (d.versions || []).map((v) => [`${esc(PLATFORMS[v.platform] || v.platform || '?')} ${esc(v.app_version || '?')}`, fmt(v.users)]);
+  const loc = (d.locales || []).map((l) => [esc(l.locale || 'idioma desconhecido'), fmt(l.users)]);
+  table($('platforms'), [{ t: 'Aparelho e versão / idioma' }, { t: 'Jogadores', n: 1 }], [...ver, ...loc]);
+
+  table($('events'), [{ t: 'Evento' }, { t: 'Vezes', n: 1 }, { t: 'Jogadores', n: 1 }],
+    (d.events || []).map((e) => [esc(EVENTS[e.name] || e.name), fmt(e.count), fmt(e.users)]));
+
+  $('updated').textContent = `Atualizado às ${new Date(d.generated_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · atualiza sozinho a cada 30 segundos`;
+}
+
+async function load() {
+  if (!$('tiles').children.length) $('updated').textContent = 'Carregando…';
+  try {
+    const res = await fetch(URL_RPC, {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_token: null, p_days: days }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    render(await res.json());
+  } catch (e) {
+    $('updated').textContent = `Não consegui carregar (${e.message}). Tentando de novo em 30 segundos.`;
+  }
+}
+
+function start() {
+  $('app').hidden = false;
+  document.querySelectorAll('#range button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.d) === days)));
+  load(); clearInterval(timer); timer = setInterval(load, 30_000);
+}
+
+$('range').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  days = Number(b.dataset.d); ls.set(LS_DAYS, String(days)); start();
+});
+$('refresh').addEventListener('click', load);
+let lastW = window.innerWidth;
+window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - lastW) > 40) { lastW = window.innerWidth; load(); } });
+
+start();
+</script>
+</body>
+</html>
