@@ -75,6 +75,13 @@
   .empty { color: var(--text-muted); font-size: 13px; padding: 18px 0; text-align: center; }
   #tip { position: fixed; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
   .err { color: #d03b3b; font-size: 13px; }
+  #players tbody tr { cursor: pointer; }
+  #players tbody tr:hover td, #players tbody tr.sel td { background: var(--grid); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--grid); color: var(--text-secondary); margin-left: 6px; }
+  .tag.new { background: var(--series-1); color: #fff; }
+  #playerDetail { margin-top: 14px; }
+  #playerDetail .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
+  #playerDetail .feed { max-height: 460px; }
   @media (max-width: 520px) { .row { grid-template-columns: 92px 1fr 52px; } .grid { grid-template-columns: 1fr; } }
   .bad { color: #d03b3b; font-weight: 600; }
   .feed { max-height: 360px; overflow: auto; font-size: 12.5px; }
@@ -100,8 +107,12 @@
   <section class="tiles" id="tiles"></section>
 
   <section class="grid">
+    <div class="card wide"><h2>Jogadores</h2><p class="sub">Cada aparelho que abriu o jogo no período. "Já jogava" = chegou com progresso salvo de antes das estatísticas (versão 1.0.3). Clique numa linha para ver tudo o que o jogador fez.</p><div id="players"></div><div id="playerDetail"></div></div>
+  </section>
+
+  <section class="grid">
     <div class="card wide"><h2>Jogadores por dia</h2><p class="sub">Aparelhos diferentes que abriram o jogo em cada dia (horário de Brasília).</p><div class="legend"><span><i style="background:var(--series-1)"></i>Jogadores</span><span><i style="background:var(--series-2)"></i>Novos</span></div><div id="chUsers"></div></div>
-    <div class="card wide"><h2>Dificuldade por nível</h2><p class="sub">Partidas no período, por nível. Vitória % = jogadores que venceram ÷ jogadores que tentaram. Em vermelho: menos de 50%.</p><div id="levels"></div></div>
+    <div class="card wide"><h2>Dificuldade por nível</h2><p class="sub">Só aparecem os níveis jogados no período. Partidas no período, por nível. Vitória % = jogadores que venceram ÷ jogadores que tentaram. Em vermelho: menos de 50%.</p><div id="levels"></div></div>
     <div class="card wide"><h2>Erros</h2><p class="sub">Falhas registradas pelo app no período (travamentos, telas que quebraram, anúncios e compras que falharam), agrupadas por lugar e mensagem. "Fatal" = o app fechou.</p><div id="errors"></div></div>
     <div class="card"><h2>Recompensa diária</h2><p class="sub">Coletas por dia da sequência (quantos chegam ao dia 7) e quem aceitou receber lembretes.</p><div id="daily"></div></div>
     <div class="card"><h2>Onde os jogadores param</h2><p class="sub">Último nível de cada jogador do período. "Sumiram" = sem abrir o jogo há 3 dias ou mais.</p><div id="stops"></div></div>
@@ -121,6 +132,8 @@
 
 <script>
 const URL_RPC = 'https://zcpuxpxdjzzpwgcshurk.supabase.co/rest/v1/rpc/vd_dashboard';
+const URL_PLAYERS = 'https://zcpuxpxdjzzpwgcshurk.supabase.co/rest/v1/rpc/vd_dashboard_players';
+const URL_PLAYER = 'https://zcpuxpxdjzzpwgcshurk.supabase.co/rest/v1/rpc/vd_player_events';
 const KEY = 'sb_publishable_LM35keCFD0VFEpeVAY-jHA_zszXqTss';
 const LS_DAYS = 'vd-dashboard-days';
 
@@ -218,6 +231,56 @@ function table(el, head, rows) {
 }
 
 
+function eventText(e) {
+  const p = e.params || {};
+  const extra = e.name === 'screen_view' ? (SCREENS[e.screen] || e.screen)
+    : [p.level != null ? `nível ${p.level}` : '', p.mode, p.result && (RESULTS[p.result] || p.result), p.seconds != null && e.name === 'level_end' ? secLabel(p.seconds) : '',
+       p.placement && (PLACES[p.placement] || p.placement), p.sku && (SKUS[p.sku] || p.sku),
+       p.fg_s != null ? secLabel(p.fg_s) : '', p.upgrade ? `${p.upgrade} ${p.upgrade_level ?? ''}` : '', p.value != null && /currency/.test(e.name) ? `${p.value} ${p.virtual_currency_name || ''}` : '',
+       p.where && (WHERE[p.where] || p.where), p.msg && String(p.msg).slice(0, 80), p.day != null && e.name === 'daily_reward' ? `dia ${p.day}` : '',
+       e.name === 'session_start' ? `nível ${p.level} · ${p.games} partidas · liga ${p.league}` : '',
+       e.name === 'notify_permission' ? (p.granted ? 'aceitou' : 'recusou') : ''].filter(Boolean).join(' · ');
+  return (EVENTS[e.name] || e.name) + (extra ? ' · ' + extra : '');
+}
+
+// ---------- jogadores ----------
+let players = [], openDev = null;
+const when = (iso) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+function renderPlayers() {
+  table($('players'), [{ t: 'Jogador' }, { t: 'Aparelho' }, { t: 'Visto pela 1ª vez' }, { t: 'Última vez' }, { t: 'Sessões', n: 1 }, { t: 'Minutos', n: 1 },
+      { t: 'Partidas', n: 1 }, { t: 'Vitórias / derrotas', n: 1 }, { t: 'Níveis no período', n: 1 }, { t: 'Nível atual', n: 1 }, { t: 'Liga' }, { t: 'Anúncios', n: 1 }, { t: 'Compras', n: 1 }, { t: 'Erros', n: 1 }],
+    players.map((p) => [
+      `<b>${esc(p.dev.slice(0, 4))}</b>${p.veteran ? `<span class="tag" data-tip="Chegou com ${fmt(p.games_before)} partidas e no nível ${p.level_before}">já jogava</span>` : '<span class="tag new">novo</span>'}`,
+      `${esc(PLATFORMS[p.platform] || p.platform || '?')} ${esc(p.version || '')}`, when(p.first_at || p.last_at), when(p.last_at),
+      fmt(p.sessions), fmt(p.minutes, 1), fmt(p.games), `${fmt(p.wins)} / ${fmt(p.losses)}`,
+      p.min_level != null ? (p.min_level === p.max_level ? `${p.min_level}` : `${p.min_level} → ${p.max_level}`) : '—',
+      fmt(p.level), esc(p.league || '—'), fmt(p.ads), p.purchases ? `<b>${fmt(p.purchases)}</b>` : '0', p.errors ? `<span class="bad">${fmt(p.errors)}</span>` : '0']));
+  [...$('players').querySelectorAll('tbody tr')].forEach((tr, i) => {
+    tr.dataset.dev = players[i].dev;
+    tr.classList.toggle('sel', players[i].dev === openDev);
+    tr.addEventListener('click', () => openPlayer(players[i].dev === openDev ? null : players[i].dev));
+  });
+}
+async function openPlayer(dev) {
+  openDev = dev; renderPlayers();
+  if (!dev) { $('playerDetail').innerHTML = ''; return; }
+  $('playerDetail').innerHTML = '<div class="empty">Carregando…</div>';
+  try {
+    const r = await fetch(URL_PLAYER, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_dev: dev, p_limit: 500 }) });
+    const evs = await r.json();
+    const p = players.find((x) => x.dev === dev) || {};
+    $('playerDetail').innerHTML = `<div class="head"><h2>Jogador ${esc(dev.slice(0, 4))}</h2><span class="sub">${esc(PLATFORMS[p.platform] || '')} ${esc(p.version || '')} · ${esc(p.locale || '')} · ${fmt(p.total_games)} partidas na vida · ${fmt(p.medals)} medalhas${p.payer ? ' · já comprou' : ''}${p.no_ads ? ' · sem anúncios' : ''} · últimos ${evs.length} eventos</span></div>
+      <div class="feed">${evs.map((e) => `<div><span class="t">${when(e.at)}</span><span class="p">${esc(eventText(e))}</span></div>`).join('') || '<div class="empty">Sem eventos</div>'}</div>`;
+  } catch (e) { $('playerDetail').innerHTML = `<div class="empty">Não consegui carregar (${esc(e.message)})</div>`; }
+}
+async function loadPlayers() {
+  try {
+    const r = await fetch(URL_PLAYERS, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_days: days }) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    players = await r.json(); renderPlayers();
+  } catch (e) { $('players').innerHTML = `<div class="empty">Não consegui carregar os jogadores (${esc(e.message)})</div>`; }
+}
+
 // ---------- render ----------
 function render(d) {
   const daily = d.daily || [];
@@ -274,14 +337,8 @@ function render(d) {
   hbars($('stops'), (d.stop_levels || []).map((s) => ({ name: `Nível ${s.level}`, value: s.players,
     note: `${fmt(s.gone)} sumiram` })), (v) => fmt(v));
 
-  $('feed').innerHTML = (d.recent || []).length ? (d.recent || []).map((e) => {
-    const t = new Date(e.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const p = e.params || {};
-    const extra = e.name === 'screen_view' ? (SCREENS[e.screen] || e.screen)
-      : [p.level != null ? `nível ${p.level}` : '', p.result && (RESULTS[p.result] || p.result), p.placement && (PLACES[p.placement] || p.placement), p.sku && (SKUS[p.sku] || p.sku),
-         p.fg_s != null ? secLabel(p.fg_s) : '', p.upgrade, p.where && (WHERE[p.where] || p.where), p.msg && String(p.msg).slice(0, 60), p.day != null && e.name === 'daily_reward' ? `dia ${p.day}` : ''].filter(Boolean).join(' · ');
-    return `<div><span class="t">${t}</span><span class="t">${esc(e.dev)}</span><span class="t">${esc(PLATFORMS[e.platform] || e.platform || '')}</span><span class="p">${esc(EVENTS[e.name] || e.name)}${extra ? ' · ' + esc(extra) : ''}</span></div>`;
-  }).join('') : '<div class="empty">Nenhum evento ainda</div>';
+  $('feed').innerHTML = (d.recent || []).length ? (d.recent || []).map((e) =>
+    `<div><span class="t">${new Date(e.at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span><span class="t">${esc(e.dev)}</span><span class="t">${esc(PLATFORMS[e.platform] || e.platform || '')}</span><span class="p">${esc(eventText(e))}</span></div>`).join('') : '<div class="empty">Nenhum evento ainda</div>';
 
   hbars($('ads'), (d.ad_placements || []).map((a) => ({
     name: `${PLACES[a.placement] || a.placement}${a.name === 'ad_interstitial' ? ' (inter.)' : ''}`, value: a.count, note: `${fmt(a.users)} jogadores` })));
@@ -313,6 +370,7 @@ async function load() {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     render(await res.json());
+    loadPlayers();
   } catch (e) {
     $('updated').textContent = `Não consegui carregar (${e.message}). Tentando de novo em 30 segundos.`;
   }
