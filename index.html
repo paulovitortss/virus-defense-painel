@@ -163,7 +163,7 @@
       <section class="view" data-view="geral">
         <h3 class="st"><span>Agora <span class="hint">· atualiza sozinho a cada 30 segundos</span></span></h3>
         <div class="tiles" id="tNow"></div>
-        <div class="card"><h2><span>Online nas últimas 24 horas</span></h2><p class="sub">Jogadores com o jogo aberto em cada hora (horário de Brasília) e quantos estavam numa partida.</p>
+        <div class="card"><h2><span id="onTitle">Online no período</span></h2><p class="sub" id="onSub">Jogadores com o jogo aberto e quantos estavam numa partida (horário de Brasília).</p>
           <div class="legend"><span><i style="background:var(--series-1)"></i>Online</span><span><i style="background:var(--series-2)"></i>Em partida</span></div><div id="chOnline"></div></div>
         <h3 class="st"><span>Hoje</span></h3>
         <div class="tiles" id="tToday"></div>
@@ -514,7 +514,7 @@ const pctTxt = (v) => v == null ? '—' : `${fmt(v)}%`;
 const pctOf = (a, b) => b ? Math.round((a / b) * 100) : null;
 
 /** Linhas (usado no "online nas últimas 24h"). */
-function lines(el, rows, xLabel, series, tipFn, h = 200) {
+function lines(el, rows, xLabel, series, tipFn, h = 200, everyOverride = 0) {
   if (!rows.length) { el.innerHTML = '<div class="empty">Sem dados</div>'; return; }
   const W = Math.max(el.clientWidth, 280), padL = 34, padB = 22, padT = 10, padR = 6;
   const max = Math.max(1, ...rows.flatMap((r) => series.map((s) => r[s.key] || 0)));
@@ -528,10 +528,10 @@ function lines(el, rows, xLabel, series, tipFn, h = 200) {
     if (j === 0) g += `<polygon fill="${s.color}" fill-opacity="0.16" points="${x(0)},${y(0)} ${pts} ${x(rows.length - 1)},${y(0)}"/>`;
     g += `<polyline${j > 0 ? ' stroke-dasharray="5 3"' : ''} fill="none" stroke="${s.color}" stroke-width="2.2" stroke-linejoin="round" points="${rows.map((r, i) => `${x(i)},${y(r[s.key] || 0)}`).join(' ')}"/>`;
   });
-  const every = Math.ceil(rows.length / Math.floor(iw / 46));
+  const every = everyOverride || Math.ceil(rows.length / Math.floor(iw / 46));
   rows.forEach((r, i) => {
     g += `<rect class="hit" x="${x(i) - dx / 2}" y="${padT}" width="${Math.max(dx, 4)}" height="${ih}" data-tip="${esc(tipFn(r))}"/>`;
-    if (i % every === 0 || i === rows.length - 1) g += `<text class="lbl" x="${x(i)}" y="${h - 6}" text-anchor="middle">${esc(xLabel(r))}</text>`;
+    if ((i % every === 0 || (!everyOverride && i === rows.length - 1)) && xLabel(r)) g += `<text class="lbl" x="${x(i)}" y="${h - 6}" text-anchor="middle">${esc(xLabel(r))}</text>`;
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img">${g}</svg>`;
 }
@@ -636,8 +636,16 @@ function renderAll() {
     ['Nesta hora', fmt(onNow.online), `${fmt(onNow.em_jogo)} jogaram partida`],
     ['Último evento', lastEv == null ? '—' : lastEv < 1 ? 'agora' : lastEv < 60 ? `${lastEv} min` : `${Math.round(lastEv / 60)} h`, lastEv == null ? '' : 'atrás'],
   ]);
-  lines($('chOnline'), on, (r) => `${new Date(r.hora).getHours()}h`, [{ key: 'online', color: c1 }, { key: 'em_jogo', color: c2 }],
-    (r) => `${new Date(r.hora).getHours()}h · ${fmt(r.online)} online · ${fmt(r.em_jogo)} em partida`);
+  // gráfico segue o período: hora a hora até 7 dias, dia a dia acima disso
+  const os = x.online_series || [], byDay = x.online_unit === 'day', oneDay = range.days === 1;
+  const hh = (r) => new Date(r.hora).getHours(), dm = (r) => new Date(r.hora).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  $('onTitle').textContent = oneDay ? (isToday() ? 'Online hoje, hora a hora' : `Online em ${dayLabel(range.to)}, hora a hora`)
+    : byDay ? `Online por dia · ${range.days} dias` : `Online hora a hora · ${range.days} dias`;
+  $('onSub').textContent = `Jogadores diferentes com o jogo aberto em cada ${byDay ? 'dia' : 'hora'} e quantos jogaram partida (horário de Brasília).`;
+  lines($('chOnline'), os, (r) => byDay ? dm(r) : oneDay ? `${hh(r)}h` : (hh(r) === 0 ? dm(r) : ''),
+    [{ key: 'online', color: c1 }, { key: 'em_jogo', color: c2 }],
+    (r) => `${byDay ? dm(r) : oneDay ? `${hh(r)}h` : `${dm(r)} ${hh(r)}h`} · ${fmt(r.online)} online · ${fmt(r.em_jogo)} em partida`,
+    200, !byDay && !oneDay ? 1 : 0);
   $('tToday').previousElementSibling.firstChild.textContent = isToday() ? 'Hoje' : `Último dia do período (${dayLabel(range.to)})`;
   tiles('tToday', [
     ['Jogadores', fmt(last.users), `${fmt(last.new_users)} novos ${dayTxt}`, 'blue'],
