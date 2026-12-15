@@ -251,7 +251,7 @@
       <!-- CENTRAL -->
       <section class="view" data-view="central" hidden>
         <div class="hero" id="cHero"></div>
-        <div class="card"><h2><span>Últimos acontecimentos</span><a class="btn" href="#geral">Ver todos →</a></h2><p class="sub">O que aconteceu por último no jogo.</p><div class="hap" id="cHap"></div></div>
+        <div class="card"><h2><span>Últimos acontecimentos</span><a class="btn" href="#geral">Ver todos →</a></h2><p class="sub">O que aconteceu por último no jogo.</p><div class="tw" id="cHap"></div></div>
         <div class="grid">
           <div class="card"><h2><span>Dinheiro</span><span class="pill" id="cFx" style="flex:0"></span></h2><p class="sub">Tudo o que entrou e saiu no período escolhido.</p><div class="stmt" id="cMoney"></div></div>
           <div class="card"><h2><span>Saúde do jogo</span></h2><p class="sub">Cada número comparado com o que é bom para um jogo casual.</p><div class="health" id="cHealth"></div></div>
@@ -273,7 +273,7 @@
         <div class="card"><h2><span id="onTitle">Online no período</span></h2><p class="sub" id="onSub">Jogadores com o jogo aberto e quantos estavam numa partida (horário de Brasília).</p>
           <div class="legend"><span><i style="background:var(--series-1)"></i>Online</span><span><i style="background:var(--series-2)"></i>Em partida</span></div><div id="chOnline"></div></div>
         <div class="card"><h2><span>Últimos acontecimentos</span><button class="btn" data-csv="hap">⬇ CSV</button></h2><p class="sub">O que os jogadores fizeram por último (qualquer período, mais recente primeiro).</p>
-          <div class="chips" id="hapChips"></div><div class="hap" id="hap"></div><button class="btn more" id="hapMore">Mostrar mais</button></div>
+          <div class="chips" id="hapChips"></div><div class="tw" id="hap"></div><button class="btn more" id="hapMore">Mostrar mais</button></div>
         <h3 class="st"><span>Hoje</span></h3>
         <div class="tiles" id="tToday"></div>
         <h3 class="st"><span>No período</span></h3>
@@ -896,7 +896,7 @@ function renderAll() {
     ['Na última hora', fmt(new Set(recent.filter((e) => new Date(e.at) > hourAgo).map((e) => e.dev)).size), 'jogadores entre os últimos 40 eventos'],
     ['Último evento', lastEv == null ? '—' : lastEv < 1 ? 'agora' : lastEv < 60 ? `${lastEv} min` : `${Math.round(lastEv / 60)} h`, lastEv == null ? '' : 'atrás'],
   ]);
-  $('feed').className = 'hap'; $('feed').style.cssText = 'max-height:640px;overflow:auto';
+  $('feed').className = 'tw'; $('feed').style.cssText = 'max-height:640px;overflow:auto';
   $('feed').innerHTML = hapRows(recent);
 
   // ERROS
@@ -929,7 +929,7 @@ function hapText(e) {
   const lv = p.level != null ? `nível ${p.level}` : '', mode = p.mode ? (MODES[p.mode] || p.mode) : '';
   switch (e.name) {
     case 'session_start': return e.first
-      ? ['🆕', 'new', '<b>Jogador novo</b> abriu o jogo pela primeira vez', [PLATFORMS[e.platform]].filter(Boolean).join(''), 'player']
+      ? ['🆕', 'new', '<b>Jogador novo</b> abriu o jogo pela primeira vez', '', 'player']
       : ['📲', '', 'Abriu o jogo', [lv && `está no ${lv}`, p.league && `liga ${p.league}`, p.games != null && `${fmt(p.games)} partidas na vida`, yes(p.resumed) && 'voltou depois de 30+ min'].filter(Boolean).join(' · '), 'player'];
     case 'level_end': {
       const det = [mode, p.seconds != null && secLabel(p.seconds), p.revives ? `reviveu ${p.revives}x` : ''].filter(Boolean).join(' · ');
@@ -958,10 +958,14 @@ function hapText(e) {
 }
 const agoShort = (iso) => { const m = (Date.now() - new Date(iso)) / 6e4; return m < 1 ? 'agora' : m < 60 ? `há ${Math.round(m)} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`; };
 function hapRows(list) {
-  return list.map((e) => { const [ic, cls, txt, det] = hapText(e);
-    return `<div><span class="i ${cls}">${ic}</span><span class="txt">${txt}<small>Jogador <b>${esc(e.dev)}</b>${e.platform ? ' · ' + esc(PLATFORMS[e.platform] || e.platform) : ''}${det ? ' · ' + det : ''}</small></span><span class="w"><b>${agoShort(e.at)}</b>${clock(e.at)}</span></div>`; }).join('')
-    || '<div class="empty" style="display:block">Nada por aqui ainda</div>';
+  if (!list.length) return '<div class="empty">Nada por aqui ainda</div>';
+  const tone = { win: 'color:var(--good)', lose: 'color:var(--bad)', err: 'color:var(--bad)' };
+  return `<table><thead><tr><th>Quando</th><th>Jogador</th><th>Aparelho</th><th>Acontecimento</th><th>Detalhes</th></tr></thead><tbody>${
+    list.map((e) => { const [, cls, txt, det] = hapText(e);
+      return `<tr><td class="muted">${clock(e.at)}</td><td><b>${esc(e.dev)}</b></td><td>${esc(PLATFORMS[e.platform] || e.platform || '')}</td>`
+        + `<td style="white-space:normal;${tone[cls] || ''}">${txt}</td><td class="muted" style="white-space:normal">${det || ''}</td></tr>`; }).join('')}</tbody></table>`;
 }
+
 function renderHap() {
   $('hapChips').innerHTML = HAP_KINDS.map((c) => `<button data-k="${c.k}" class="${c.k === hapKind ? 'on' : ''}">${c.l}</button>`).join('');
   const list = lastHap.filter((e) => hapKind === 'all' || hapText(e)[4] === hapKind);
