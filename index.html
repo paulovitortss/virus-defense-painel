@@ -13,145 +13,204 @@
 <style>
   :root {
     color-scheme: light;
-    --surface-0: #f4f4f2; --surface-1: #fcfcfb; --surface-2: #ecebe7; --border: #e3e2de;
-    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #85847f;
-    --grid: #ecebe7; --series-1: #2a78d6; --series-2: #eb6834; --series-3: #0b7a3e; --series-4: #8a5cd6;
-    --good: #0b7a3e; --bad: #d03b3b; --tip-bg: #0b0b0b; --tip-fg: #fcfcfb; --heat: 42, 120, 214;
+    --surface-0: #f4f5f9; --surface-1: #ffffff; --surface-2: #f0f2f7; --surface-3: #e7eaf2; --border: #e4e7ef;
+    --text-primary: #141726; --text-secondary: #4a5068; --text-muted: #8a90a6;
+    --accent: #5b5cf0; --accent-soft: rgba(91,92,240,.10);
+    --grid: #eef0f5; --series-1: #5b6cf0; --series-2: #f2774b; --series-3: #1fa971; --series-4: #9b6cf0;
+    --good: #16a05f; --good-soft: rgba(22,160,95,.12); --bad: #e0475b; --bad-soft: rgba(224,71,91,.11);
+    --warn: #e08a1e; --warn-soft: rgba(224,138,30,.13);
+    --tip-bg: #141726; --tip-fg: #ffffff; --heat: 91, 108, 240;
+    --shadow: 0 1px 2px rgba(20,23,38,.04), 0 2px 8px rgba(20,23,38,.04);
+    --side-bg: #12152b; --side-fg: #aab0cc; --side-hi: #ffffff; --side-on: rgba(255,255,255,.09);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --surface-0: #111110; --surface-1: #1a1a19; --surface-2: #232321; --border: #2c2c2a;
-      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #8f8e86;
-      --grid: #262624; --series-1: #3987e5; --series-2: #d95926; --series-3: #3fbf6f; --series-4: #a27ef0;
-      --good: #3fbf6f; --bad: #f06a6a; --tip-bg: #f0efec; --tip-fg: #111110; --heat: 57, 135, 229;
+      --surface-0: #0d0f17; --surface-1: #161924; --surface-2: #1d2130; --surface-3: #252a3b; --border: #262b3b;
+      --text-primary: #eef0f7; --text-secondary: #b9bed2; --text-muted: #7d84a0;
+      --accent: #8b8cff; --accent-soft: rgba(139,140,255,.14);
+      --grid: #222738; --series-1: #7b8bff; --series-2: #ff8a5c; --series-3: #3fcf8e; --series-4: #b48cff;
+      --good: #3fcf8e; --good-soft: rgba(63,207,142,.13); --bad: #ff6b7d; --bad-soft: rgba(255,107,125,.13);
+      --warn: #f5a742; --warn-soft: rgba(245,167,66,.14);
+      --tip-bg: #eef0f7; --tip-fg: #0d0f17; --heat: 123, 139, 255;
+      --shadow: 0 1px 2px rgba(0,0,0,.3);
+      --side-bg: #0a0c14; --side-on: rgba(255,255,255,.07);
     }
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--surface-0); color: var(--text-primary);
-    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--surface-0); color: var(--text-primary); -webkit-font-smoothing: antialiased;
+    font: 14px/1.5 "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  a { color: var(--accent); }
 
   /* ---- estrutura: menu lateral + conteúdo ---- */
   .layout { display: flex; min-height: 100vh; }
-  nav.side { width: 210px; flex-shrink: 0; background: var(--surface-1); border-right: 1px solid var(--border);
-    padding: 18px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-  nav .brand { font-weight: 700; font-size: 15px; padding: 0 10px 14px; }
-  nav .brand small { display: block; font-weight: 400; font-size: 12px; color: var(--text-muted); }
+  nav.side { width: 232px; flex-shrink: 0; background: var(--side-bg); color: var(--side-fg);
+    padding: 20px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  nav .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px 20px; }
+  nav .brand img { width: 38px; height: 38px; border-radius: 10px; }
+  nav .brand b { display: block; color: var(--side-hi); font-size: 15px; letter-spacing: -.2px; }
+  nav .brand small { display: block; font-size: 12px; color: var(--side-fg); opacity: .8; }
   nav .items { display: flex; flex-direction: column; gap: 2px; }
-  nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; color: var(--text-secondary);
-    text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
-  nav a:hover { background: var(--surface-2); }
-  nav a.on { background: var(--surface-2); color: var(--text-primary); }
-  nav a .ic { width: 20px; text-align: center; }
-  nav a .badge { margin-left: auto; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: var(--surface-2); color: var(--text-secondary); }
-  nav a.on .badge { background: var(--surface-0); }
-  nav a .badge.red { background: var(--bad); color: #fff; }
-  nav a .badge.green { background: var(--good); color: #fff; }
+  nav .grp { font-size: 10.5px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--side-fg); opacity: .55; padding: 14px 10px 6px; }
+  nav a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; color: var(--side-fg);
+    text-decoration: none; font-weight: 550; font-size: 13.5px; white-space: nowrap; transition: background .12s, color .12s; }
+  nav a:hover { background: var(--side-on); color: var(--side-hi); }
+  nav a.on { background: var(--side-on); color: var(--side-hi); box-shadow: inset 3px 0 0 #8b8cff; }
+  nav a .ic { width: 20px; text-align: center; font-size: 15px; }
+  nav a .badge { margin-left: auto; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: rgba(255,255,255,.1); color: var(--side-hi); }
+  nav a .badge.red { background: #e0475b; } nav a .badge.green { background: #16a05f; }
   .main { flex: 1; min-width: 0; }
-  header.top { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface-1); }
-  header.top h1 { font-size: 18px; margin: 0; flex: 1; min-width: 0; }
-  header.top h1 small { display: block; font-size: 12px; font-weight: 400; color: var(--text-muted); }
-  .btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .btn.primary { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+  header.top { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; padding: 16px 28px 14px;
+    background: color-mix(in srgb, var(--surface-0) 86%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  header.top .ttl { flex: 1; min-width: 220px; }
+  header.top h1 { font-size: 21px; margin: 0; letter-spacing: -.4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  header.top h1 small { font-size: 12px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
+  header.top .desc { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+  .btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); border-radius: 9px; padding: 6px 12px;
+    font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; box-shadow: var(--shadow); }
+  .btn:hover { color: var(--text-primary); }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   .btn:disabled { opacity: .4; cursor: default; }
-  .period { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--surface-0); }
-  .period .lbl { font-size: 12px; color: var(--text-muted); margin-right: 2px; }
-  .period button { padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-  .period button.on { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
-  .period input { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); padding: 4px 7px; font: inherit; font-size: 13px; }
+  .period { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; }
+  .period .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 2px; }
+  .period button { padding: 5px 12px; border-radius: 7px; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .period button:hover { color: var(--text-primary); }
+  .period button.on { background: var(--surface-1); color: var(--text-primary); box-shadow: var(--shadow); }
+  .period input { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); padding: 4px 7px; font: inherit; font-size: 12.5px; }
   .period .range { margin-left: auto; font-size: 12px; color: var(--text-muted); }
-  .content { padding: 18px 20px 56px; max-width: 1180px; margin: 0 auto; }
+  .content { padding: 22px 28px 64px; max-width: 1240px; }
   .view[hidden] { display: none; }
   .view > .intro { color: var(--text-muted); font-size: 13px; margin: -4px 0 14px; }
 
   /* ---- blocos ---- */
-  h3.st { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 700; color: var(--text-muted);
-    text-transform: uppercase; letter-spacing: .8px; margin: 20px 0 10px; }
-  h3.st:first-child { margin-top: 4px; }
-  h3.st .hint { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; margin-left: 6px; }
+  h3.st { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; color: var(--text-primary);
+    margin: 28px 0 12px; letter-spacing: -.1px; }
+  h3.st:first-child { margin-top: 2px; }
+  h3.st .hint { font-weight: 500; font-size: 12px; color: var(--text-muted); margin-left: 4px; }
   h3.st > span:first-child { flex: 1; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 6px; }
-  .tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px; }
-  .tile .k { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .4px; }
-  .tile .v { font-size: 25px; font-weight: 650; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 4px; }
+  .tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+  .tile { padding: 14px 16px 13px; position: relative; overflow: hidden; }
+  .tile .k { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .tile .v { font-size: 27px; font-weight: 700; letter-spacing: -.8px; font-variant-numeric: tabular-nums; margin: 4px 0 1px; line-height: 1.15; }
   .tile .s { font-size: 12px; color: var(--text-muted); }
-  .tile .v.good { color: var(--good); } .tile .v.bad { color: var(--bad); } .tile .v.blue { color: var(--series-1); }
-  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
-  .card { margin-bottom: 12px; }
+  .tile .v.good { color: var(--good); } .tile .v.bad { color: var(--bad); } .tile .v.blue { color: var(--accent); }
+  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--good); margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 3px var(--good-soft); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+  .card { padding: 16px 18px; margin-bottom: 14px; }
   .grid .card { margin-bottom: 0; }
-  .card h2 { font-size: 14px; margin: 0 0 2px; display: flex; align-items: center; gap: 10px; }
+  .card h2 { font-size: 14.5px; margin: 0 0 2px; display: flex; align-items: center; gap: 10px; letter-spacing: -.2px; }
   .card h2 span { flex: 1; }
-  .card p.sub { margin: 0 0 12px; font-size: 12px; color: var(--text-muted); }
-  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: -4px 0 8px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .card p.sub { margin: 0 0 14px; font-size: 12.5px; color: var(--text-muted); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin: -6px 0 10px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
   svg { display: block; width: 100%; overflow: visible; }
   svg text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
   svg .lbl { fill: var(--text-secondary); }
   svg .gl { stroke: var(--grid); stroke-width: 1; }
   .hit { fill: transparent; cursor: default; }
-  .bars { display: flex; flex-direction: column; gap: 7px; }
-  .row { display: grid; grid-template-columns: 130px 1fr 64px; align-items: center; gap: 8px; font-size: 13px; }
+  .bars { display: flex; flex-direction: column; gap: 8px; }
+  .row { display: grid; grid-template-columns: 140px 1fr 64px; align-items: center; gap: 10px; font-size: 13px; }
   .row .name { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .track { height: 14px; }
-  .row .bar { height: 14px; border-radius: 0 4px 4px 0; background: var(--series-1); min-width: 2px; }
-  .row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .row .track { height: 10px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+  .row .bar { height: 10px; border-radius: 6px; background: var(--series-1); min-width: 3px; }
+  .row .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .funnel .row { grid-template-columns: 150px 1fr 130px; }
-  .funnel .bar { height: 22px; border-radius: 0 5px 5px 0; display: flex; align-items: center; padding-left: 7px; color: #fff; font-size: 12px; font-weight: 700; }
-  .funnel .track { height: 22px; }
+  .funnel .bar { height: 26px; border-radius: 7px; display: flex; align-items: center; padding-left: 9px; color: #fff; font-size: 12px; font-weight: 700; }
+  .funnel .track { height: 26px; border-radius: 7px; }
   .heat { display: grid; grid-template-columns: 34px repeat(24, minmax(12px, 1fr)); gap: 3px; align-items: center; overflow-x: auto; }
-  .heat .c { height: 18px; border-radius: 3px; background: var(--surface-2); min-width: 12px; }
+  .heat .c { height: 18px; border-radius: 4px; background: var(--surface-2); min-width: 12px; }
   .heat .h, .heat .d { font-size: 10px; color: var(--text-muted); text-align: center; }
   .heat .d { text-align: left; font-size: 11px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-  th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .3px; padding: 6px 7px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 6px 7px; border-bottom: 1px solid var(--grid); }
+  th { text-align: left; font-weight: 600; color: var(--text-muted); font-size: 11.5px; padding: 8px 9px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--surface-2); }
+  th:first-child { border-radius: 8px 0 0 8px; } th:last-child { border-radius: 0 8px 8px 0; }
+  th { border-bottom: 0; }
+  td { padding: 8px 9px; border-bottom: 1px solid var(--grid); }
+  tr:last-child td { border-bottom: 0; }
   td.n, th.n { text-align: right; }
   .tw { overflow-x: auto; }
   .tw td { white-space: nowrap; }
   .muted { color: var(--text-muted); }
-  .empty { color: var(--text-muted); font-size: 13px; padding: 18px 0; text-align: center; }
-  .errbox { background: rgba(208,59,59,.08); border: 1px solid var(--bad); color: var(--bad); border-radius: 10px; padding: 9px 13px; font-size: 13px; margin-bottom: 12px; }
-  #tip { position: fixed; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+  .empty { color: var(--text-muted); font-size: 13px; padding: 22px 0; text-align: center; }
+  .errbox { background: var(--bad-soft); border: 1px solid var(--bad); color: var(--bad); border-radius: 10px; padding: 9px 13px; font-size: 13px; margin-bottom: 12px; }
+  #tip { position: fixed; pointer-events: none; background: var(--tip-bg); color: var(--tip-fg); font-size: 12px; padding: 7px 10px; border-radius: 8px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
   #players tbody tr { cursor: pointer; }
-  #players tbody tr:hover td, #players tbody tr.sel td { background: var(--grid); }
-  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 6px; background: var(--grid); color: var(--text-secondary); margin-left: 6px; }
-  .tag.new { background: var(--series-1); color: #fff; }
+  #players tbody tr:hover td, #players tbody tr.sel td { background: var(--accent-soft); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--surface-2); color: var(--text-secondary); margin-left: 6px; }
+  .tag.new { background: var(--accent); color: #fff; }
   #playerDetail { margin-top: 14px; }
   #playerDetail .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin-bottom: 8px; }
   #playerDetail .feed { max-height: 460px; }
   #playerDetail .feed div { grid-template-columns: 96px 1fr; }
   #playerDetail .feed .p { white-space: normal; }
   .bad { color: var(--bad); font-weight: 600; }
-  .feed { max-height: 520px; overflow: auto; font-size: 12.5px; }
-  .feed div { display: grid; grid-template-columns: 82px 40px 56px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--grid); }
+  .feed { max-height: 540px; overflow: auto; font-size: 12.5px; }
+  .feed div { display: grid; grid-template-columns: 82px 40px 56px 1fr; gap: 8px; padding: 6px 2px; border-bottom: 1px solid var(--grid); }
   .feed .t { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .feed .p { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* ---- central ---- */
-  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--surface-2); color: var(--text-secondary); }
-  .pill.on { background: rgba(11,122,62,.14); color: var(--good); } .pill.off { background: var(--surface-2); color: var(--text-muted); }
-  .pill.plan { background: rgba(42,120,214,.14); color: var(--series-1); } .pill.warn { background: rgba(208,59,59,.12); color: var(--bad); }
-  .goal { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 10px 0 6px; }
-  .goal i { display: block; height: 100%; background: var(--good); border-radius: 6px; min-width: 3px; }
-  .pending { font-size: 11px; color: var(--text-muted); font-style: italic; }
-  .last-post { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); margin-bottom: 10px; }
-  .last-post .ic { font-size: 26px; } .last-post b { display: block; } .last-post span { font-size: 12px; color: var(--text-muted); }
-  .diag { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-  .diag ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; } .diag li { margin: 5px 0; } .diag li small { color: var(--text-muted); }
-  .diag .card.g h2 { color: var(--good); } .diag .card.b h2 { color: var(--bad); } .diag .card.i h2 { color: var(--series-1); }
-  .ms div { display: grid; grid-template-columns: 74px 70px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
-  .ms .d { font-variant-numeric: tabular-nums; color: var(--text-secondary); } .ms .late { color: var(--bad); font-weight: 600; } .ms .soon { color: var(--series-2); font-weight: 600; }
+  .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .hero .tile { padding: 18px 20px 16px; }
+  .hero .tile .k { display: flex; align-items: center; gap: 8px; }
+  .hero .tile .k i { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-size: 15px; background: var(--accent-soft); }
+  .hero .tile .v { font-size: 32px; margin-top: 10px; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; padding: 2px 9px; border-radius: 20px; background: var(--surface-2); color: var(--text-secondary); white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .8; }
+  .pill.on { background: var(--good-soft); color: var(--good); } .pill.off { color: var(--text-muted); }
+  .pill.plan { background: var(--accent-soft); color: var(--accent); } .pill.warn { background: var(--bad-soft); color: var(--bad); }
+  .goal { height: 8px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 10px 0 6px; }
+  .goal i { display: block; height: 100%; background: linear-gradient(90deg, var(--good), #5fd3a0); border-radius: 6px; min-width: 4px; }
+  .pending { font-size: 12px; color: var(--text-muted); }
+  .stmt div { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 13.5px; }
+  .stmt .h { border: 0; padding: 12px 0 2px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
+  .stmt .h:first-child { padding-top: 0; }
+  .stmt .in b { color: var(--good); } .stmt .out b { color: var(--bad); }
+  .stmt b { font-variant-numeric: tabular-nums; font-weight: 650; }
+  .stmt .tot { border: 0; border-top: 2px solid var(--text-primary); margin-top: 6px; padding-top: 11px; font-weight: 700; font-size: 15px; }
+  .stmt .foot { display: flex; gap: 18px; flex-wrap: wrap; border: 0; padding-top: 12px; font-size: 12px; color: var(--text-muted); }
+  .health div { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--grid); }
+  .health div:last-child { border-bottom: 0; }
+  .health .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-3); }
+  .health .dot.good { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+  .health .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  .health .dot.bad { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+  .health .l { font-size: 13.5px; } .health .l small { display: block; color: var(--text-muted); font-size: 11.5px; }
+  .health .val { font-weight: 700; font-variant-numeric: tabular-nums; font-size: 15px; text-align: right; }
+  .diag { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .diag > div { border-radius: 12px; padding: 14px 16px; background: var(--surface-2); }
+  .diag h4 { margin: 0 0 6px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .diag .g h4 { color: var(--good); } .diag .b h4 { color: var(--bad); } .diag .i h4 { color: var(--accent); }
+  .diag ul { margin: 0; padding-left: 18px; font-size: 13px; } .diag li { margin: 7px 0; } .diag li small { display: block; color: var(--text-muted); font-size: 12px; }
+  .camp { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .camp:last-child { border-bottom: 0; }
+  .camp .logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; }
+  .camp .logo.apple { background: #1c1c1e; } .camp .logo.google { background: #4285f4; } .camp .logo.tiktok { background: #111; } .camp .logo.other { background: var(--accent); }
+  .camp b { font-size: 13.5px; } .camp small { display: block; color: var(--text-muted); font-size: 12px; }
+  .camp .r { text-align: right; } .camp .r small { margin-top: 3px; }
+  .subh { font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; margin: 18px 0 6px; }
+  .subh:first-of-type { margin-top: 4px; }
+  .last-post { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); margin: 4px 0 6px; }
+  .last-post .ic { font-size: 24px; } .last-post b { display: block; font-size: 13.5px; } .last-post span { font-size: 12px; color: var(--text-muted); }
+  .ms div { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .ms div:last-child { border-bottom: 0; }
+  .ms .d { text-align: center; border-radius: 9px; background: var(--surface-2); padding: 4px 0; line-height: 1.1; }
+  .ms .d b { display: block; font-size: 16px; } .ms .d small { font-size: 10.5px; color: var(--text-muted); text-transform: uppercase; }
+  .ms .late { color: var(--bad); font-weight: 650; font-size: 12px; } .ms .soon { color: var(--warn); font-weight: 650; font-size: 12px; } .ms .far { color: var(--text-muted); font-size: 12px; }
+  .store { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--grid); font-size: 13.5px; }
+  .store:last-child { border-bottom: 0; } .store small { color: var(--text-muted); margin-left: 6px; }
 
   /* ---- celular: menu vira faixa no topo ---- */
-  @media (max-width: 820px) {
+  @media (max-width: 860px) {
     .layout { flex-direction: column; }
-    nav.side { width: auto; height: auto; position: sticky; top: 0; z-index: 5; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--border); }
-    nav .brand { display: none; }
+    nav.side { width: auto; height: auto; position: sticky; top: 0; z-index: 5; padding: 8px 10px; }
+    nav .brand, nav .grp { display: none; }
     nav .items { flex-direction: row; overflow-x: auto; }
     nav a { padding: 7px 10px; font-size: 13px; }
-    .content { padding: 14px 12px 48px; }
-    .period, header.top { padding-left: 12px; padding-right: 12px; }
+    nav a.on { box-shadow: inset 0 -2px 0 #8b8cff; }
+    header.top { position: static; padding: 14px 14px 12px; }
+    .content { padding: 16px 14px 48px; }
     .period .range { margin-left: 0; width: 100%; }
   }
   @media (max-width: 520px) { .row { grid-template-columns: 96px 1fr 52px; } .funnel .row { grid-template-columns: 100px 1fr 70px; } .grid { grid-template-columns: 1fr; } }
@@ -162,37 +221,33 @@
 
 <div class="layout">
   <nav class="side">
-    <div class="brand">Virus Defense<small>Painel do jogo</small></div>
+    <div class="brand"><img src="icon.png" alt=""><div><b>Virus Defense</b><small>Painel do projeto</small></div></div>
     <div class="items" id="nav"></div>
   </nav>
 
   <div class="main">
     <header class="top">
-      <h1 id="title">Visão geral<small id="updated">Carregando…</small></h1>
-      <button class="btn primary" id="refresh">Atualizar</button>
+      <div class="ttl"><h1 id="title">Central<small id="updated">Carregando…</small></h1><p class="desc" id="vdesc"></p></div>
+      <button class="btn primary" id="refresh">↻ Atualizar</button>
+      <div class="period" id="period"></div>
     </header>
-    <div class="period" id="period"></div>
 
     <div class="content">
       <!-- CENTRAL -->
       <section class="view" data-view="central" hidden>
-        <p class="intro">Tudo do projeto num lugar só: dinheiro que entra e sai, divulgação, lojas, como o jogo está indo e o que fazer a seguir. Os números de dinheiro seguem o período escolhido.</p>
-        <h3 class="st"><span>Dinheiro no período <span class="hint" id="cFx"></span></span></h3>
-        <div class="tiles" id="cMoney"></div>
-        <div class="card"><h2><span>Tráfego pago</span></h2><p class="sub">Campanhas de anúncio e como estão agora.</p><div class="tw" id="cCamps"></div></div>
+        <div class="hero" id="cHero"></div>
         <div class="grid">
-          <div class="card"><h2><span>Conteúdo orgânico</span></h2><p class="sub">Vídeos postados nas redes (sem pagar).</p><div id="cContent"></div></div>
-          <div class="card"><h2><span>Saque do AdMob</span></h2><p class="sub">O Google só paga quando o saldo passa do mínimo (o saldo acumula de um mês para o outro).</p><div id="cPayout"></div>
-            <h2 style="margin-top:18px"><span>Lojas</span></h2><p class="sub">Versão publicada e avaliação em cada loja.</p><div id="cStores"></div></div>
+          <div class="card"><h2><span>Dinheiro</span><span class="pill" id="cFx" style="flex:0"></span></h2><p class="sub">Tudo o que entrou e saiu no período escolhido.</p><div class="stmt" id="cMoney"></div></div>
+          <div class="card"><h2><span>Saúde do jogo</span></h2><p class="sub">Cada número comparado com o que é bom para um jogo casual.</p><div class="health" id="cHealth"></div></div>
         </div>
-        <h3 class="st"><span>O jogo no período</span></h3>
-        <div class="tiles" id="cGame"></div>
-        <h3 class="st"><span>Contas do negócio <span class="hint">· quanto custa trazer um jogador e quanto ele rende</span></span></h3>
-        <div class="tiles" id="cUnit"></div>
-        <h3 class="st"><span>Diagnóstico <span class="hint">· calculado a partir dos números + anotações</span></span></h3>
-        <div class="diag" id="cDiag"></div>
-        <h3 class="st"><span>Próximos prazos</span></h3>
-        <div class="card"><div class="ms" id="cMiles"></div></div>
+        <h3 class="st"><span>Diagnóstico <span class="hint">· o que os números dizem</span></span></h3>
+        <div class="card"><div class="diag" id="cDiag"></div></div>
+        <div class="grid">
+          <div class="card"><h2><span>Divulgação</span></h2><p class="sub">Anúncios pagos e vídeos nas redes.</p><div id="cPromo"></div></div>
+          <div class="card"><h2><span>Agenda</span></h2><p class="sub">Prazos e próximos passos.</p><div class="ms" id="cMiles"></div>
+            <div class="subh">Lojas</div><div id="cStores"></div>
+            <div class="subh">Saque do AdMob</div><div id="cPayout"></div></div>
+        </div>
       </section>
 
       <!-- VISÃO GERAL -->
@@ -471,23 +526,25 @@ async function openPlayer(dev) {
 
 // ---------- seções (menu) ----------
 const VIEWS = [
-  { key: 'central', label: 'Central', icon: '🧭' },
-  { key: 'geral', label: 'Visão geral', icon: '📊' },
-  { key: 'partidas', label: 'Partidas', icon: '🎮' },
-  { key: 'niveis', label: 'Níveis', icon: '🧗' },
-  { key: 'jogadores', label: 'Jogadores', icon: '👤' },
-  { key: 'engajamento', label: 'Engajamento', icon: '🔥' },
-  { key: 'receita', label: 'Anúncios e compras', icon: '💰' },
-  { key: 'aovivo', label: 'Ao vivo', icon: '🟢' },
-  { key: 'erros', label: 'Erros', icon: '⚠️' },
-  { key: 'aparelhos', label: 'Aparelhos e eventos', icon: '📱' },
+  { key: 'central', label: 'Central', icon: '🧭', group: 'Projeto', desc: 'Visão geral do projeto: dinheiro, saúde do jogo, divulgação e próximos passos.' },
+  { key: 'geral', label: 'Visão geral', icon: '📊', group: 'Jogo', desc: 'Quem está jogando agora e o resumo do período.' },
+  { key: 'partidas', label: 'Partidas', icon: '🎮', group: 'Jogo', desc: 'Quantas partidas, como terminam, duração e modos de jogo.' },
+  { key: 'niveis', label: 'Níveis', icon: '🧗', group: 'Jogo', desc: 'Dificuldade de cada nível e onde os jogadores param.' },
+  { key: 'jogadores', label: 'Jogadores', icon: '👤', group: 'Jogadores', desc: 'Novos, ativos, retenção e a lista de cada jogador.' },
+  { key: 'engajamento', label: 'Engajamento', icon: '🔥', group: 'Jogadores', desc: 'Quanto tempo jogam, em que horários e o funil de quem chega.' },
+  { key: 'receita', label: 'Anúncios e compras', icon: '💰', group: 'Dinheiro', desc: 'Anúncios vistos e compras feitas dentro do jogo.' },
+  { key: 'aovivo', label: 'Ao vivo', icon: '🟢', group: 'Técnico', desc: 'Os últimos eventos enviados pelos aparelhos, em tempo real.' },
+  { key: 'erros', label: 'Erros', icon: '⚠️', group: 'Técnico', desc: 'Falhas registradas pelo app, agrupadas por tipo.' },
+  { key: 'aparelhos', label: 'Aparelhos e eventos', icon: '📱', group: 'Técnico', desc: 'Sistemas, versões, idiomas e todos os eventos registrados.' },
 ];
 let view = VIEWS.some((v) => v.key === location.hash.slice(1)) ? location.hash.slice(1) : 'central';
 const badges = {};
 function renderNav() {
+  let g = '';
   $('nav').innerHTML = VIEWS.map((v) => {
     const b = badges[v.key];
-    return `<a href="#${v.key}" class="${v.key === view ? 'on' : ''}"><span class="ic">${v.icon}</span><span>${v.label}</span>${b ? `<span class="badge ${b.cls || ''}">${b.text}</span>` : ''}</a>`;
+    const head = v.group !== g ? `<div class="grp">${(g = v.group)}</div>` : '';
+    return head + `<a href="#${v.key}" class="${v.key === view ? 'on' : ''}"><span class="ic">${v.icon}</span><span>${v.label}</span>${b ? `<span class="badge ${b.cls || ''}">${b.text}</span>` : ''}</a>`;
   }).join('');
 }
 function showView(key) {
@@ -495,6 +552,7 @@ function showView(key) {
   document.querySelectorAll('.view').forEach((s) => { s.hidden = s.dataset.view !== key; });
   const v = VIEWS.find((x) => x.key === key);
   $('title').firstChild.nodeValue = v.label;
+  $('vdesc').textContent = v.desc || '';
   document.title = `${v.label} · Virus Defense`;
   renderNav();
   if (lastD) renderAll(); // gráficos medem a largura do cartão visível
@@ -529,7 +587,7 @@ function renderPeriod() {
   const b = PERIODS.map((o) => `<button data-p="${o.key}" class="${o.key === period.key ? 'on' : ''}">${o.label}</button>`).join('');
   const custom = period.key === 'custom'
     ? `<input type="date" id="pFrom" value="${range.from}" max="${range.to}"> → <input type="date" id="pTo" value="${range.to}" min="${range.from}" max="${todayIso()}">` : '';
-  $('period').innerHTML = `<span class="lbl">Período:</span>${b}${custom}<span class="range">${dayLabel(range.from)} → ${dayLabel(range.to)} · ${range.days} ${range.days === 1 ? 'dia' : 'dias'}</span>`;
+  $('period').innerHTML = `<span class="seg">${b}</span>${custom}<span class="range">${dayLabel(range.from)} → ${dayLabel(range.to)} · ${range.days} ${range.days === 1 ? 'dia' : 'dias'}</span>`;
 }
 function setPeriod(p) {
   period = p; range = rangeOf(p); ls.set(LS_PERIOD, JSON.stringify(period));
@@ -861,114 +919,127 @@ function statusPill(st) {
 }
 function renderCentral(d, x, k) {
   const fin = hubV('finance', {}), rate = Number(fin.usd_brl) || 5.5;
-  const spend = moneyIn(fin.ad_spend, rate), adRev = moneyIn(fin.ad_revenue, rate), iap = moneyIn(fin.iap_revenue, rate);
+  const inP = (list) => (list || []).filter((r) => r.date && r.date >= range.from && r.date <= range.to);
+  const toBrl = (r) => Number(r.amount || 0) * ((r.currency || 'BRL') === 'USD' ? rate : 1);
+  const spendRows = inP(fin.ad_spend), adRows = inP(fin.ad_revenue), iapRows = inP(fin.iap_revenue);
+  const total = (rows) => (rows.length ? rows.reduce((a, r) => a + toBrl(r), 0) : null);
+  const spend = total(spendRows), adRev = total(adRows), iap = total(iapRows);
   const income = adRev == null && iap == null ? null : (adRev || 0) + (iap || 0);
   const result = income == null && spend == null ? null : (income || 0) - (spend || 0);
-  $('cFx').textContent = `· dólar convertido a R$ ${fmt(rate, 2)}`;
-  tiles('cMoney', [
-    ['Gasto com anúncios', spend == null ? '—' : brl(spend), spend == null ? NODATA : 'Apple Ads + Google Ads + outros', spend ? 'bad' : ''],
-    ['Receita de anúncios', adRev == null ? '—' : brl(adRev), adRev == null ? NODATA : 'AdMob', adRev ? 'good' : ''],
-    ['Receita de compras', iap == null ? '—' : brl(iap), iap == null ? NODATA : 'App Store + Google Play (líquido)', iap ? 'good' : ''],
-    ['Resultado', result == null ? '—' : brl(result), result == null ? NODATA : 'receitas − gasto', result == null ? '' : result >= 0 ? 'good' : 'bad'],
-    ['Retorno por R$ 1 investido', spend && income != null ? 'R$ ' + fmt(income / spend, 2) : '—', spend && income != null ? 'acima de R$ 1 = os anúncios se pagam' : NODATA],
-  ]);
-
-  // tráfego pago
-  const camps = hubV('campaigns', []);
-  table($('cCamps'), [{ t: 'Campanha' }, { t: 'Status' }, { t: 'Orçamento' }, { t: 'Gasto', n: 1 }, { t: 'Instal.', n: 1 }, { t: 'Custo/instal.', n: 1 }],
-    camps.map((c) => [`<b>${esc(c.name)}</b> <span class="muted">· ${esc(c.platform)}</span><br><span class="muted" style="white-space:normal">${c.period ? esc(c.period) : ''}${c.note ? ' · ' + esc(c.note) : ''}</span>`,
-      statusPill(c.status), esc(c.budget || '—'), c.spend == null ? '—' : esc(c.spend), c.installs == null ? '—' : fmt(c.installs),
-      c.spend != null && c.installs ? esc(c.cpi || '') || '—' : '—']));
-  if (!camps.length) $('cCamps').innerHTML = '<div class="empty">Nenhuma campanha cadastrada</div>';
-
-  // saque AdMob
-  const po = hubV('admob_payout', {}), thr = Number(po.threshold) || 100, bal = po.balance == null ? null : Number(po.balance);
-  $('cPayout').innerHTML = bal == null
-    ? `<div class="tile" style="border:0;padding:0"><div class="v">— <span class="muted" style="font-size:14px">de US$ ${fmt(thr)}</span></div></div><div class="goal"><i style="width:0"></i></div>${NODATA}`
-    : `<div class="tile" style="border:0;padding:0"><div class="v good">US$ ${fmt(bal, 2)} <span class="muted" style="font-size:14px">de US$ ${fmt(thr)}</span></div></div>
-       <div class="goal"><i style="width:${Math.min(100, (bal / thr) * 100)}%"></i></div><span class="muted">${fmt(Math.min(100, (bal / thr) * 100), 1)}% do mínimo · faltam US$ ${fmt(Math.max(0, thr - bal), 2)}</span>`;
-
-  // conteúdo orgânico
-  const posts = hubV('content', []).slice().sort((a, b) => (b.posted_at || '9999').localeCompare(a.posted_at || '9999'));
-  const done = posts.filter((p) => p.posted_at), last = done.sort((a, b) => b.posted_at.localeCompare(a.posted_at))[0];
-  const ago = (iso) => { const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? 'agora há pouco' : h < 48 ? `há ${Math.round(h)} h` : `há ${Math.round(h / 24)} dias`; };
-  const stat = (p) => [p.views != null && `${fmt(p.views)} visualizações`, p.likes != null && `${fmt(p.likes)} curtidas`, p.comments != null && `${fmt(p.comments)} comentários`].filter(Boolean).join(' · ');
-  $('cContent').innerHTML = (last ? `<div class="last-post"><span class="ic">🎬</span><div><span>Último vídeo · ${esc(last.platform)} · ${ago(last.posted_at)}</span>
-      <b>${last.url ? `<a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.title)}</a>` : esc(last.title)}</b><span>${stat(last) || 'visualizações ainda não registradas'}</span></div></div>`
-      : '<div class="empty">Nenhum vídeo postado ainda</div>')
-    + (posts.length ? `<div class="tw"><table><tr><th>Vídeo</th><th>Quando</th><th class="n">Views</th></tr>${posts.map((p) =>
-      `<tr><td>${esc(p.title)}<br><span class="muted">${esc(p.platform)}</span></td><td>${p.posted_at ? new Date(p.posted_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : statusPill(p.status || 'rascunho')}</td><td class="n">${p.views == null ? '—' : fmt(p.views)}</td></tr>`).join('')}</table></div>` : '');
-
-  // lojas
-  const stores = hubV('stores', []);
-  table($('cStores'), [{ t: 'Loja' }, { t: 'Status' }, { t: 'Versão' }, { t: 'Nota', n: 1 }],
-    stores.map((s) => [esc(s.store), statusPill(s.status), esc(s.version || '—'), s.rating == null ? '—' : `★ ${fmt(s.rating, 1)} <span class="muted">(${fmt(s.ratings || 0)})</span>`]));
-
-  // o jogo no período
   const ret = x.retention || {}, eng = x.engagement || {}, m = x.matches || {};
-  const daily = k.daily, newUsers = k.sum('new_users'), dau = daily.length ? k.sum('users') / daily.length : 0;
-  tiles('cGame', [
-    ['Jogadores', fmt(k.periodUsers), `${fmt(newUsers)} novos · ${fmt(dau, 1)} por dia`, 'blue'],
-    ['Voltaram no dia seguinte', pctTxt(ret.d1_pct), 'retenção D1'],
-    ['Voltaram em 7 dias', pctTxt(ret.d7_pct), 'retenção D7'],
-    ['Partidas por jogador', eng.avg_games_per_active == null ? '—' : fmt(eng.avg_games_per_active, 1), `${fmt(k.games)} partidas no período`],
-    ['Anúncios por jogador', k.periodUsers ? fmt(k.ads / k.periodUsers, 1) : '—', `${fmt(k.ads)} vistos`],
-    ['Compras', fmt(k.buys), 'dentro do app', k.buys ? 'good' : ''],
-    ['Erros que fecharam o app', fmt(k.fatal), `${fmt(k.errCount)} erros no total`, k.fatal ? 'bad' : 'good'],
-  ]);
+  const daily = k.daily, newUsers = k.sum('new_users');
+  const dau = daily.length ? k.sum('users') / daily.length : 0;
+  const camps = hubV('campaigns', []);
+  const po = hubV('admob_payout', {}), thr = Number(po.threshold) || 100, bal = po.balance == null ? null : Number(po.balance);
+  const NO = '<span class="pending">sem dados ainda</span>';
 
-  // contas do negócio
+  // ---- números principais ----
+  const hero = (icon, label, value, sub, cls = '') =>
+    `<div class="tile"><div class="k"><i>${icon}</i>${label}</div><div class="v ${cls}">${value}</div><div class="s">${sub}</div></div>`;
+  $('cHero').innerHTML = [
+    hero('💵', 'Resultado no período', result == null ? '—' : brl(result), result == null ? NO : 'entradas − gastos', result == null ? '' : result >= 0 ? 'good' : 'bad'),
+    hero('👥', 'Jogadores por dia', fmt(dau, 1), `${fmt(newUsers)} novos no período`),
+    hero('🔁', 'Voltam no dia seguinte', pctTxt(ret.d1_pct), ret.d1_base ? `de ${fmt(ret.d1_base)} ${ret.d1_base === 1 ? 'jogador novo' : 'jogadores novos'}${ret.d1_base < 5 ? ' · poucos dados' : ''}` : 'ainda sem base'),
+    hero('🎯', 'Saque do AdMob', bal == null ? '—' : `US$ ${fmt(bal, 2)}`,
+      bal == null ? `mínimo de US$ ${fmt(thr)} · ${NO}` : `<div class="goal"><i style="width:${Math.min(100, (bal / thr) * 100)}%"></i></div>${fmt((bal / thr) * 100, 1)}% de US$ ${fmt(thr)}`),
+  ].join('');
+
+  // ---- dinheiro (extrato) ----
+  $('cFx').textContent = `US$ 1 = R$ ${fmt(rate, 2)}`;
+  const byPlat = (rows) => Object.entries(rows.reduce((a, r) => ((a[r.platform || 'Outros'] = (a[r.platform || 'Outros'] || 0) + toBrl(r)), a), {}));
+  const line = (cls, label, v) => `<div class="${cls}"><span>${label}</span><b>${v == null ? '<span class="pending">—</span>' : (cls === 'out' ? '− ' : '') + brl(v)}</b></div>`;
+  const outs = byPlat(spendRows);
   const installs = camps.reduce((a, c) => a + (Number(c.installs) || 0), 0);
-  const playerDays = k.sum('users');
-  const arpdau = income != null && playerDays ? income / playerDays : null;
   const cpi = spend && installs ? spend / installs : null;
-  const revPerNew = income != null && newUsers ? income / newUsers : null;
-  tiles('cUnit', [
-    ['Custo por instalação', cpi == null ? '—' : brl(cpi), cpi == null ? NODATA : 'gasto ÷ instalações pagas'],
-    ['Receita por jogador por dia', arpdau == null ? '—' : 'R$ ' + fmt(arpdau, 3), arpdau == null ? NODATA : 'receitas ÷ jogadores de cada dia'],
-    ['Receita por jogador novo', revPerNew == null ? '—' : brl(revPerNew), revPerNew == null ? NODATA : 'no período (aproximado)',
-      cpi != null && revPerNew != null ? (revPerNew >= cpi ? 'good' : 'bad') : ''],
-    ['Jogadores por dia p/ R$ 1.000/mês', arpdau ? fmt(1000 / 30 / arpdau) : '—', arpdau ? 'no ritmo de receita atual' : NODATA],
-  ]);
+  const arpdau = income != null && k.sum('users') ? income / k.sum('users') : null;
+  $('cMoney').innerHTML = [
+    '<div class="h">Entradas</div>',
+    line('in', 'Anúncios no jogo (AdMob)', adRev),
+    line('in', 'Compras no jogo (lojas)', iap),
+    '<div class="h">Saídas</div>',
+    ...(outs.length ? outs.map(([p, v]) => line('out', `Anúncios pagos · ${esc(p)}`, v)) : [line('out', 'Anúncios pagos (Apple Ads, Google Ads…)', null)]),
+    `<div class="tot"><span>Resultado</span><b style="color:${result == null ? 'inherit' : result >= 0 ? 'var(--good)' : 'var(--bad)'}">${result == null ? '—' : brl(result)}</b></div>`,
+    `<div class="foot"><span>Custo por instalação: <b>${cpi == null ? '—' : brl(cpi)}</b></span><span>Receita por jogador/dia: <b>${arpdau == null ? '—' : 'R$ ' + fmt(arpdau, 3)}</b></span>`
+      + `<span>Retorno por R$ 1 em anúncio: <b>${spend && income != null ? 'R$ ' + fmt(income / spend, 2) : '—'}</b></span></div>`,
+    income == null && spend == null ? `<div class="foot" style="padding-top:4px">Os valores entram aqui quando forem registrados (AdMob, lojas, Apple Ads e Google Ads).</div>` : '',
+  ].join('');
 
-  // diagnóstico
-  const good = [], bad = [], ideas = [];
-  const add = (arr, t, why) => arr.push(`<li>${t}${why ? `<br><small>${why}</small>` : ''}</li>`);
-  if (ret.d1_pct != null && ret.d1_base >= 5) {
-    if (ret.d1_pct >= 35) add(good, `Boa volta no dia seguinte (${ret.d1_pct}%)`, 'jogos casuais bons ficam entre 30% e 40%');
-    else if (ret.d1_pct < 25) add(bad, `Pouca gente volta no dia seguinte (${ret.d1_pct}%)`, 'o normal é 30% a 40%: o começo do jogo precisa prender mais');
-  }
-  if (ret.d7_pct != null && ret.d7_base >= 5) {
-    if (ret.d7_pct >= 12) add(good, `Jogadores continuam depois de uma semana (${ret.d7_pct}%)`);
-    else if (ret.d7_pct < 6) add(bad, `Poucos ficam uma semana (${ret.d7_pct}%)`, 'falta motivo para voltar: metas diárias, eventos, novidades');
-  }
-  if (eng.avg_games_per_active >= 8) add(good, `Quem joga, joga bastante (${fmt(eng.avg_games_per_active, 1)} partidas por jogador)`);
-  if (eng.recurring_players) add(good, `${fmt(eng.recurring_players)} jogadores fiéis`, 'jogaram em 3 dias ou mais no período');
+  // ---- saúde do jogo ----
   const abandon = m.started ? pctOf((m.quits || 0) + Math.max(0, (m.started || 0) - (m.finished || 0)), m.started) : null;
-  if (abandon != null && abandon >= 20) add(bad, `${abandon}% das partidas são largadas no meio`, 'veja na aba Níveis onde as pessoas desistem');
-  if (k.periodUsers && k.ads / k.periodUsers >= 3) add(good, 'Jogadores aceitam bem os anúncios', `${fmt(k.ads / k.periodUsers, 1)} anúncios por jogador no período`);
-  if (!k.buys && k.periodUsers) add(bad, 'Nenhuma compra no período', 'a receita depende só de anúncios');
-  if (dau < 10) { add(bad, `Poucos jogadores por dia (${fmt(dau, 1)})`, 'é o principal limite da receita hoje'); add(ideas, 'Trazer mais jogadores sem pagar', 'vídeos curtos no TikTok/Reels com ganchos fortes; postar com frequência'); }
+  const adsPer = k.periodUsers ? k.ads / k.periodUsers : null;
+  const newPerDay = daily.length ? newUsers / daily.length : 0;
+  const level = (v, goodIf, badIf) => (v == null ? '' : goodIf(v) ? 'good' : badIf(v) ? 'bad' : 'warn');
+  const H = [
+    ['Jogadores novos por dia', fmt(newPerDay, 1), 'bom: 10 ou mais', level(newPerDay, (v) => v >= 10, (v) => v < 3)],
+    ['Voltam no dia seguinte', pctTxt(ret.d1_pct), 'bom: 35% ou mais', ret.d1_base >= 3 ? level(ret.d1_pct, (v) => v >= 35, (v) => v < 25) : ''],
+    ['Voltam depois de 7 dias', pctTxt(ret.d7_pct), 'bom: 12% ou mais', ret.d7_base >= 3 ? level(ret.d7_pct, (v) => v >= 12, (v) => v < 6) : ''],
+    ['Partidas por jogador', eng.avg_games_per_active == null ? '—' : fmt(eng.avg_games_per_active, 1), 'bom: 8 ou mais', level(eng.avg_games_per_active, (v) => v >= 8, (v) => v < 3)],
+    ['Partidas largadas no meio', pctTxt(abandon), 'bom: até 10%', level(abandon, (v) => v <= 10, (v) => v >= 20)],
+    ['Anúncios por jogador', adsPer == null ? '—' : fmt(adsPer, 1), 'bom: 3 ou mais', level(adsPer, (v) => v >= 3, (v) => v < 1)],
+    ['Compras no jogo', fmt(k.buys), 'bom: pelo menos 1', k.periodUsers ? (k.buys ? 'good' : 'bad') : ''],
+    ['Erros que fecharam o app', fmt(k.fatal), 'bom: nenhum', k.fatal ? 'bad' : 'good'],
+  ];
+  $('cHealth').innerHTML = H.map(([l, v, ref, cls]) => `<div><span class="dot ${cls}"></span><span class="l">${l}<small>${ref}</small></span><span class="val">${v}</span></div>`).join('');
+
+  // ---- diagnóstico ----
+  const good = [], bad = [], ideas = [];
+  const add = (arr, t, why) => arr.push(`<li>${t}${why ? `<small>${why}</small>` : ''}</li>`);
+  if (ret.d1_base >= 3 && ret.d1_pct >= 35) add(good, `${ret.d1_pct}% voltam no dia seguinte`, 'acima da média de jogos casuais');
+  if (ret.d1_base >= 3 && ret.d1_pct < 25) { add(bad, `Só ${ret.d1_pct}% voltam no dia seguinte`, 'o começo do jogo precisa prender mais'); add(ideas, 'Melhorar os primeiros minutos', 'recompensa logo no início, tutorial mais curto'); }
+  if (eng.avg_games_per_active >= 8) add(good, `Quem joga, joga bastante`, `${fmt(eng.avg_games_per_active, 1)} partidas por jogador`);
+  if (eng.recurring_players) add(good, `${fmt(eng.recurring_players)} jogadores fiéis`, 'jogaram em 3 dias ou mais');
+  if (adsPer >= 3) add(good, 'Jogadores aceitam bem os anúncios', `${fmt(adsPer, 1)} por jogador`);
+  if (abandon >= 20) add(bad, `${abandon}% das partidas são largadas`, 'veja na aba Níveis onde desistem');
+  if (k.periodUsers && !k.buys) { add(bad, 'Nenhuma compra no período', 'a receita depende só de anúncios'); add(ideas, 'Oferta mais atraente para quem joga muito', 'ex.: pacote inicial com desconto depois do nível 10'); }
+  if (newPerDay < 3) { add(bad, `Poucos jogadores novos (${fmt(newPerDay, 1)} por dia)`, 'é o maior limite da receita hoje'); add(ideas, 'Postar vídeos com frequência', 'TikTok e Reels trazem jogadores sem custo'); }
   if (k.fatal) add(bad, `${fmt(k.fatal)} erros fecharam o app`, 'aba Erros');
-  if (cpi != null && revPerNew != null && revPerNew < cpi) { add(bad, 'Tráfego pago ainda não se paga', `custa ${brl(cpi)} trazer um jogador e ele rende ${brl(revPerNew)}`); add(ideas, 'Gastar só nas palavras/anúncios que trazem jogador barato'); }
+  const revPerNew = income != null && newUsers ? income / newUsers : null;
+  if (cpi != null && revPerNew != null && revPerNew < cpi) { add(bad, 'Anúncio pago ainda não se paga', `custa ${brl(cpi)} por jogador, que rende ${brl(revPerNew)}`); add(ideas, 'Manter só o que traz jogador barato'); }
   const stop = (d.stop_levels || [])[0];
-  if (stop) add(ideas, `Olhar o nível ${stop.level}`, `é onde mais jogadores param (${fmt(stop.players)})`);
+  if (stop && stop.level > 1) add(ideas, `Revisar o nível ${stop.level}`, `é onde mais jogadores param (${fmt(stop.players)})`);
   const notes = hubV('notes', {});
   (notes.strengths || []).forEach((t) => add(good, esc(t)));
   (notes.weaknesses || []).forEach((t) => add(bad, esc(t)));
   (notes.ideas || []).forEach((t) => add(ideas, esc(t)));
-  const col = (cls, title, arr, empty) => `<div class="card ${cls}"><h2><span>${title}</span></h2><ul>${arr.join('') || `<li class="muted">${empty}</li>`}</ul></div>`;
-  $('cDiag').innerHTML = col('g', 'Pontos fortes', good, 'Ainda sem dados suficientes') + col('b', 'Pontos fracos', bad, 'Nada preocupante no período') + col('i', 'O que melhorar', ideas, 'Sem sugestões por enquanto');
+  const col = (cls, icon, title, arr, empty) => `<div class="${cls}"><h4>${icon} ${title}</h4><ul>${arr.join('') || `<li class="muted">${empty}</li>`}</ul></div>`;
+  $('cDiag').innerHTML = col('g', '✅', 'Pontos fortes', good, 'Ainda sem dados suficientes') + col('b', '⚠️', 'Pontos fracos', bad, 'Nada preocupante no período') + col('i', '💡', 'O que fazer', ideas, 'Sem sugestões por enquanto');
 
-  // prazos
+  // ---- divulgação ----
+  const logo = (p) => { const s = (p || '').toLowerCase(); return s.includes('apple') ? ['apple', 'A'] : s.includes('google') ? ['google', 'G'] : s.includes('tiktok') ? ['tiktok', '♪'] : ['other', (p || '?')[0]]; };
+  const order = (c) => (/ativ|execu/i.test(c.status) ? 0 : /plan|confirm/i.test(c.status) ? 1 : 2);
+  const campHtml = camps.slice().sort((a, b) => order(a) - order(b)).map((c) => {
+    const [cls, ch] = logo(c.platform);
+    const meta = [c.platform, c.period, c.note].filter(Boolean).map(esc).join(' · ');
+    const nums = [c.spend != null && `gasto ${esc(c.spend)}`, c.installs != null && `${fmt(c.installs)} instalações`].filter(Boolean).join(' · ');
+    return `<div class="camp"><span class="logo ${cls}">${ch}</span><span><b>${esc(c.name)}</b><small>${meta}</small></span>
+      <span class="r">${statusPill(c.status)}<small>${esc(c.budget || '')}${nums ? (c.budget ? ' · ' : '') + nums : ''}</small></span></div>`;
+  }).join('') || '<div class="empty">Nenhuma campanha cadastrada</div>';
+  const posts = hubV('content', []);
+  const done = posts.filter((p) => p.posted_at).sort((a, b) => b.posted_at.localeCompare(a.posted_at));
+  const last = done[0];
+  const ago = (iso) => { const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? 'agora há pouco' : h < 48 ? `há ${Math.round(h)} h` : `há ${Math.round(h / 24)} dias`; };
+  const stat = (p) => [p.views != null && `${fmt(p.views)} visualizações`, p.likes != null && `${fmt(p.likes)} curtidas`, p.comments != null && `${fmt(p.comments)} comentários`].filter(Boolean).join(' · ');
+  const others = posts.filter((p) => p !== last);
+  $('cPromo').innerHTML = `<div class="subh">Anúncios pagos</div>${campHtml}<div class="subh">Vídeos nas redes</div>`
+    + (last ? `<div class="last-post"><span class="ic">🎬</span><div><span>Último vídeo · ${esc(last.platform)} · ${ago(last.posted_at)}</span>
+        <b>${last.url ? `<a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.title)}</a>` : esc(last.title)}</b><span>${stat(last) || 'visualizações ainda não registradas'}</span></div></div>` : '<div class="empty">Nenhum vídeo postado ainda</div>')
+    + others.map((p) => { const [cls, ch] = logo(p.platform); return `<div class="camp"><span class="logo ${cls}">${ch}</span><span><b>${esc(p.title)}</b><small>${esc(p.platform)}${p.posted_at ? ' · ' + new Date(p.posted_at).toLocaleDateString('pt-BR') : ''}</small></span><span class="r">${p.posted_at ? `<small>${p.views == null ? '' : fmt(p.views) + ' views'}</small>` : statusPill(p.status || 'rascunho')}</span></div>`; }).join('');
+
+  // ---- agenda, lojas, saque ----
   const today = todayIso();
   const ms = hubV('milestones', []).slice().sort((a, b) => a.date.localeCompare(b.date));
-  $('cMiles').innerHTML = ms.length ? ms.map((x2) => {
-    const days = Math.round((new Date(x2.date + 'T12:00') - new Date(today + 'T12:00')) / 864e5);
-    const when = x2.done ? '✓ feito' : days < 0 ? `atrasado ${-days}d` : days === 0 ? 'hoje' : `em ${days} dias`;
-    const cls = x2.done ? 'muted' : days < 0 ? 'late' : days <= 3 ? 'soon' : '';
-    return `<div><span class="d">${new Date(x2.date + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span><span class="${cls}">${when}</span><span${x2.done ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(x2.text)}</span></div>`;
+  const MON = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  $('cMiles').innerHTML = ms.length ? ms.map((it) => {
+    const days = Math.round((new Date(it.date + 'T12:00') - new Date(today + 'T12:00')) / 864e5);
+    const [, mo, dd] = it.date.split('-');
+    const when = it.done ? '<span class="far">✓ feito</span>' : days < 0 ? `<span class="late">atrasado ${-days}d</span>` : days === 0 ? '<span class="soon">hoje</span>'
+      : days <= 3 ? `<span class="soon">em ${days} ${days === 1 ? 'dia' : 'dias'}</span>` : `<span class="far">em ${days} dias</span>`;
+    return `<div><span class="d"><b>${dd}</b><small>${MON[Number(mo) - 1]}</small></span><span${it.done ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(it.text)}</span>${when}</div>`;
   }).join('') : '<div class="empty">Nenhum prazo cadastrado</div>';
+  $('cStores').innerHTML = hubV('stores', []).map((s) => `<div class="store"><span><b>${esc(s.store)}</b><small>versão ${esc(s.version || '—')}${s.rating == null ? '' : ` · ★ ${fmt(s.rating, 1)} (${fmt(s.ratings || 0)})`}</small></span>${statusPill(s.status)}</div>`).join('') || '<div class="empty">—</div>';
+  $('cPayout').innerHTML = bal == null
+    ? `<div class="goal"><i style="width:0"></i></div><span class="pending">Saldo ainda não registrado · mínimo para saque US$ ${fmt(thr)}</span>`
+    : `<div class="goal"><i style="width:${Math.min(100, (bal / thr) * 100)}%"></i></div><span class="muted">US$ ${fmt(bal, 2)} de US$ ${fmt(thr)} · faltam US$ ${fmt(Math.max(0, thr - bal), 2)}</span>`;
 }
 
 // ---------- início ----------
