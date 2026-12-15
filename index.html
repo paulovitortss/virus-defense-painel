@@ -128,6 +128,21 @@
   .feed .t { color: var(--text-muted); font-variant-numeric: tabular-nums; }
   .feed .p { color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+  /* ---- central ---- */
+  .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--surface-2); color: var(--text-secondary); }
+  .pill.on { background: rgba(11,122,62,.14); color: var(--good); } .pill.off { background: var(--surface-2); color: var(--text-muted); }
+  .pill.plan { background: rgba(42,120,214,.14); color: var(--series-1); } .pill.warn { background: rgba(208,59,59,.12); color: var(--bad); }
+  .goal { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; margin: 10px 0 6px; }
+  .goal i { display: block; height: 100%; background: var(--good); border-radius: 6px; min-width: 3px; }
+  .pending { font-size: 11px; color: var(--text-muted); font-style: italic; }
+  .last-post { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); margin-bottom: 10px; }
+  .last-post .ic { font-size: 26px; } .last-post b { display: block; } .last-post span { font-size: 12px; color: var(--text-muted); }
+  .diag { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .diag ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; } .diag li { margin: 5px 0; } .diag li small { color: var(--text-muted); }
+  .diag .card.g h2 { color: var(--good); } .diag .card.b h2 { color: var(--bad); } .diag .card.i h2 { color: var(--series-1); }
+  .ms div { display: grid; grid-template-columns: 74px 70px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+  .ms .d { font-variant-numeric: tabular-nums; color: var(--text-secondary); } .ms .late { color: var(--bad); font-weight: 600; } .ms .soon { color: var(--series-2); font-weight: 600; }
+
   /* ---- celular: menu vira faixa no topo ---- */
   @media (max-width: 820px) {
     .layout { flex-direction: column; }
@@ -159,8 +174,29 @@
     <div class="period" id="period"></div>
 
     <div class="content">
+      <!-- CENTRAL -->
+      <section class="view" data-view="central" hidden>
+        <p class="intro">Tudo do projeto num lugar só: dinheiro que entra e sai, divulgação, lojas, como o jogo está indo e o que fazer a seguir. Os números de dinheiro seguem o período escolhido.</p>
+        <h3 class="st"><span>Dinheiro no período <span class="hint" id="cFx"></span></span></h3>
+        <div class="tiles" id="cMoney"></div>
+        <div class="card"><h2><span>Tráfego pago</span></h2><p class="sub">Campanhas de anúncio e como estão agora.</p><div class="tw" id="cCamps"></div></div>
+        <div class="grid">
+          <div class="card"><h2><span>Conteúdo orgânico</span></h2><p class="sub">Vídeos postados nas redes (sem pagar).</p><div id="cContent"></div></div>
+          <div class="card"><h2><span>Saque do AdMob</span></h2><p class="sub">O Google só paga quando o saldo passa do mínimo (o saldo acumula de um mês para o outro).</p><div id="cPayout"></div>
+            <h2 style="margin-top:18px"><span>Lojas</span></h2><p class="sub">Versão publicada e avaliação em cada loja.</p><div id="cStores"></div></div>
+        </div>
+        <h3 class="st"><span>O jogo no período</span></h3>
+        <div class="tiles" id="cGame"></div>
+        <h3 class="st"><span>Contas do negócio <span class="hint">· quanto custa trazer um jogador e quanto ele rende</span></span></h3>
+        <div class="tiles" id="cUnit"></div>
+        <h3 class="st"><span>Diagnóstico <span class="hint">· calculado a partir dos números + anotações</span></span></h3>
+        <div class="diag" id="cDiag"></div>
+        <h3 class="st"><span>Próximos prazos</span></h3>
+        <div class="card"><div class="ms" id="cMiles"></div></div>
+      </section>
+
       <!-- VISÃO GERAL -->
-      <section class="view" data-view="geral">
+      <section class="view" data-view="geral" hidden>
         <h3 class="st"><span>Agora <span class="hint">· atualiza sozinho a cada 30 segundos</span></span></h3>
         <div class="tiles" id="tNow"></div>
         <div class="card"><h2><span id="onTitle">Online no período</span></h2><p class="sub" id="onSub">Jogadores com o jogo aberto e quantos estavam numa partida (horário de Brasília).</p>
@@ -277,6 +313,7 @@
 const BASE = 'https://zcpuxpxdjzzpwgcshurk.supabase.co/rest/v1/rpc/';
 const URL_RPC = BASE + 'vd_dashboard', URL_EXTRA = BASE + 'vd_dashboard_extra';
 const URL_PLAYERS = BASE + 'vd_dashboard_players', URL_PLAYER = BASE + 'vd_player_events';
+const URL_HUB = BASE + 'vd_hub';
 const KEY = 'sb_publishable_LM35keCFD0VFEpeVAY-jHA_zszXqTss';
 const LS_PERIOD = 'vd-dashboard-period';
 
@@ -434,6 +471,7 @@ async function openPlayer(dev) {
 
 // ---------- seções (menu) ----------
 const VIEWS = [
+  { key: 'central', label: 'Central', icon: '🧭' },
   { key: 'geral', label: 'Visão geral', icon: '📊' },
   { key: 'partidas', label: 'Partidas', icon: '🎮' },
   { key: 'niveis', label: 'Níveis', icon: '🧗' },
@@ -444,7 +482,7 @@ const VIEWS = [
   { key: 'erros', label: 'Erros', icon: '⚠️' },
   { key: 'aparelhos', label: 'Aparelhos e eventos', icon: '📱' },
 ];
-let view = VIEWS.some((v) => v.key === location.hash.slice(1)) ? location.hash.slice(1) : 'geral';
+let view = VIEWS.some((v) => v.key === location.hash.slice(1)) ? location.hash.slice(1) : 'central';
 const badges = {};
 function renderNav() {
   $('nav').innerHTML = VIEWS.map((v) => {
@@ -585,7 +623,7 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- dados ----------
-let lastD = null, lastX = null, timer = null;
+let lastD = null, lastX = null, lastHub = null, timer = null;
 const post = async (url, body) => {
   const r = await fetch(url, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -598,9 +636,9 @@ async function loadPlayers() {
 async function load() {
   if (!lastD) $('updated').textContent = 'Carregando…';
   const args = { p_days: range.days, p_to: range.to };
-  const [d, x] = await Promise.allSettled([post(URL_RPC, { p_token: null, ...args }), post(URL_EXTRA, args)]);
+  const [d, x, h] = await Promise.allSettled([post(URL_RPC, { p_token: null, ...args }), post(URL_EXTRA, args), post(URL_HUB, {})]);
   if (d.status === 'rejected') { $('updated').textContent = `Não consegui carregar (${d.reason.message}). Tentando de novo em 30 segundos.`; return; }
-  lastD = d.value; lastX = x.status === 'fulfilled' ? x.value : null;
+  lastD = d.value; lastX = x.status === 'fulfilled' ? x.value : null; lastHub = h.status === 'fulfilled' ? h.value : lastHub;
   renderAll();
   loadPlayers();
   $('updated').textContent = `Atualizado às ${new Date(lastD.generated_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
@@ -628,6 +666,8 @@ function renderAll() {
   badges.aovivo = d.active_now ? { text: fmt(d.active_now), cls: 'green' } : null;
   badges.erros = errCount ? { text: fmt(errCount), cls: fatal ? 'red' : '' } : null;
   renderNav();
+
+  renderCentral(d, x, { daily, sum, periodUsers, games, ads, buys, fatal, errCount });
 
   // VISÃO GERAL
   const on = x.online_24h || [], onNow = on[on.length - 1] || {};
@@ -797,6 +837,138 @@ function renderAll() {
   table($('platforms'), [{ t: 'Aparelho e versão / idioma' }, { t: 'Jogadores', n: 1 }], [...ver, ...loc]);
   table($('events'), [{ t: 'Evento' }, { t: 'Vezes', n: 1 }, { t: 'Jogadores', n: 1 }],
     (d.events || []).map((e) => [esc(EVENTS[e.name] || e.name), fmt(e.count), fmt(e.users)]));
+}
+
+// ---------- central ----------
+/* Dados de fora do jogo ficam na tabela vd_hub (chave → JSON), lidos por vd_hub():
+   finance: { usd_brl, ad_spend:[{date,platform,amount,currency}], ad_revenue:[...], iap_revenue:[...] }
+   admob_payout: { threshold, balance, currency }  · campaigns: [{platform,name,status,budget,period,note,spend,installs}]
+   content: [{platform,title,posted_at,url,views,likes,comments,status}] · stores: [{store,status,version,rating,ratings}]
+   milestones: [{date,text,done}] · notes: { strengths:[], weaknesses:[], ideas:[] } */
+const hubV = (k, def) => (lastHub && lastHub[k] && lastHub[k].v != null ? lastHub[k].v : def);
+const brl = (v) => 'R$ ' + fmt(v, 2);
+const NODATA = '<span class="pending">sem dados ainda</span>';
+function moneyIn(list, rate) {
+  // soma os lançamentos dentro do período, convertendo dólar para real
+  const rows = (list || []).filter((r) => r.date && r.date >= range.from && r.date <= range.to);
+  if (!rows.length) return null;
+  return rows.reduce((a, r) => a + Number(r.amount || 0) * ((r.currency || 'BRL') === 'USD' ? rate : 1), 0);
+}
+function statusPill(st) {
+  const s = (st || '').toLowerCase();
+  const cls = /ativ|execu|rodando/.test(s) ? 'on' : /paus|encerr|remov/.test(s) ? 'off' : /plan|confirm|produ/.test(s) ? 'plan' : /reprov|erro/.test(s) ? 'warn' : '';
+  return `<span class="pill ${cls}">${esc(st || '—')}</span>`;
+}
+function renderCentral(d, x, k) {
+  const fin = hubV('finance', {}), rate = Number(fin.usd_brl) || 5.5;
+  const spend = moneyIn(fin.ad_spend, rate), adRev = moneyIn(fin.ad_revenue, rate), iap = moneyIn(fin.iap_revenue, rate);
+  const income = adRev == null && iap == null ? null : (adRev || 0) + (iap || 0);
+  const result = income == null && spend == null ? null : (income || 0) - (spend || 0);
+  $('cFx').textContent = `· dólar convertido a R$ ${fmt(rate, 2)}`;
+  tiles('cMoney', [
+    ['Gasto com anúncios', spend == null ? '—' : brl(spend), spend == null ? NODATA : 'Apple Ads + Google Ads + outros', spend ? 'bad' : ''],
+    ['Receita de anúncios', adRev == null ? '—' : brl(adRev), adRev == null ? NODATA : 'AdMob', adRev ? 'good' : ''],
+    ['Receita de compras', iap == null ? '—' : brl(iap), iap == null ? NODATA : 'App Store + Google Play (líquido)', iap ? 'good' : ''],
+    ['Resultado', result == null ? '—' : brl(result), result == null ? NODATA : 'receitas − gasto', result == null ? '' : result >= 0 ? 'good' : 'bad'],
+    ['Retorno por R$ 1 investido', spend && income != null ? 'R$ ' + fmt(income / spend, 2) : '—', spend && income != null ? 'acima de R$ 1 = os anúncios se pagam' : NODATA],
+  ]);
+
+  // tráfego pago
+  const camps = hubV('campaigns', []);
+  table($('cCamps'), [{ t: 'Campanha' }, { t: 'Status' }, { t: 'Orçamento' }, { t: 'Gasto', n: 1 }, { t: 'Instal.', n: 1 }, { t: 'Custo/instal.', n: 1 }],
+    camps.map((c) => [`<b>${esc(c.name)}</b> <span class="muted">· ${esc(c.platform)}</span><br><span class="muted" style="white-space:normal">${c.period ? esc(c.period) : ''}${c.note ? ' · ' + esc(c.note) : ''}</span>`,
+      statusPill(c.status), esc(c.budget || '—'), c.spend == null ? '—' : esc(c.spend), c.installs == null ? '—' : fmt(c.installs),
+      c.spend != null && c.installs ? esc(c.cpi || '') || '—' : '—']));
+  if (!camps.length) $('cCamps').innerHTML = '<div class="empty">Nenhuma campanha cadastrada</div>';
+
+  // saque AdMob
+  const po = hubV('admob_payout', {}), thr = Number(po.threshold) || 100, bal = po.balance == null ? null : Number(po.balance);
+  $('cPayout').innerHTML = bal == null
+    ? `<div class="tile" style="border:0;padding:0"><div class="v">— <span class="muted" style="font-size:14px">de US$ ${fmt(thr)}</span></div></div><div class="goal"><i style="width:0"></i></div>${NODATA}`
+    : `<div class="tile" style="border:0;padding:0"><div class="v good">US$ ${fmt(bal, 2)} <span class="muted" style="font-size:14px">de US$ ${fmt(thr)}</span></div></div>
+       <div class="goal"><i style="width:${Math.min(100, (bal / thr) * 100)}%"></i></div><span class="muted">${fmt(Math.min(100, (bal / thr) * 100), 1)}% do mínimo · faltam US$ ${fmt(Math.max(0, thr - bal), 2)}</span>`;
+
+  // conteúdo orgânico
+  const posts = hubV('content', []).slice().sort((a, b) => (b.posted_at || '9999').localeCompare(a.posted_at || '9999'));
+  const done = posts.filter((p) => p.posted_at), last = done.sort((a, b) => b.posted_at.localeCompare(a.posted_at))[0];
+  const ago = (iso) => { const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? 'agora há pouco' : h < 48 ? `há ${Math.round(h)} h` : `há ${Math.round(h / 24)} dias`; };
+  const stat = (p) => [p.views != null && `${fmt(p.views)} visualizações`, p.likes != null && `${fmt(p.likes)} curtidas`, p.comments != null && `${fmt(p.comments)} comentários`].filter(Boolean).join(' · ');
+  $('cContent').innerHTML = (last ? `<div class="last-post"><span class="ic">🎬</span><div><span>Último vídeo · ${esc(last.platform)} · ${ago(last.posted_at)}</span>
+      <b>${last.url ? `<a href="${esc(last.url)}" target="_blank" rel="noopener">${esc(last.title)}</a>` : esc(last.title)}</b><span>${stat(last) || 'visualizações ainda não registradas'}</span></div></div>`
+      : '<div class="empty">Nenhum vídeo postado ainda</div>')
+    + (posts.length ? `<div class="tw"><table><tr><th>Vídeo</th><th>Quando</th><th class="n">Views</th></tr>${posts.map((p) =>
+      `<tr><td>${esc(p.title)}<br><span class="muted">${esc(p.platform)}</span></td><td>${p.posted_at ? new Date(p.posted_at).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : statusPill(p.status || 'rascunho')}</td><td class="n">${p.views == null ? '—' : fmt(p.views)}</td></tr>`).join('')}</table></div>` : '');
+
+  // lojas
+  const stores = hubV('stores', []);
+  table($('cStores'), [{ t: 'Loja' }, { t: 'Status' }, { t: 'Versão' }, { t: 'Nota', n: 1 }],
+    stores.map((s) => [esc(s.store), statusPill(s.status), esc(s.version || '—'), s.rating == null ? '—' : `★ ${fmt(s.rating, 1)} <span class="muted">(${fmt(s.ratings || 0)})</span>`]));
+
+  // o jogo no período
+  const ret = x.retention || {}, eng = x.engagement || {}, m = x.matches || {};
+  const daily = k.daily, newUsers = k.sum('new_users'), dau = daily.length ? k.sum('users') / daily.length : 0;
+  tiles('cGame', [
+    ['Jogadores', fmt(k.periodUsers), `${fmt(newUsers)} novos · ${fmt(dau, 1)} por dia`, 'blue'],
+    ['Voltaram no dia seguinte', pctTxt(ret.d1_pct), 'retenção D1'],
+    ['Voltaram em 7 dias', pctTxt(ret.d7_pct), 'retenção D7'],
+    ['Partidas por jogador', eng.avg_games_per_active == null ? '—' : fmt(eng.avg_games_per_active, 1), `${fmt(k.games)} partidas no período`],
+    ['Anúncios por jogador', k.periodUsers ? fmt(k.ads / k.periodUsers, 1) : '—', `${fmt(k.ads)} vistos`],
+    ['Compras', fmt(k.buys), 'dentro do app', k.buys ? 'good' : ''],
+    ['Erros que fecharam o app', fmt(k.fatal), `${fmt(k.errCount)} erros no total`, k.fatal ? 'bad' : 'good'],
+  ]);
+
+  // contas do negócio
+  const installs = camps.reduce((a, c) => a + (Number(c.installs) || 0), 0);
+  const playerDays = k.sum('users');
+  const arpdau = income != null && playerDays ? income / playerDays : null;
+  const cpi = spend && installs ? spend / installs : null;
+  const revPerNew = income != null && newUsers ? income / newUsers : null;
+  tiles('cUnit', [
+    ['Custo por instalação', cpi == null ? '—' : brl(cpi), cpi == null ? NODATA : 'gasto ÷ instalações pagas'],
+    ['Receita por jogador por dia', arpdau == null ? '—' : 'R$ ' + fmt(arpdau, 3), arpdau == null ? NODATA : 'receitas ÷ jogadores de cada dia'],
+    ['Receita por jogador novo', revPerNew == null ? '—' : brl(revPerNew), revPerNew == null ? NODATA : 'no período (aproximado)',
+      cpi != null && revPerNew != null ? (revPerNew >= cpi ? 'good' : 'bad') : ''],
+    ['Jogadores por dia p/ R$ 1.000/mês', arpdau ? fmt(1000 / 30 / arpdau) : '—', arpdau ? 'no ritmo de receita atual' : NODATA],
+  ]);
+
+  // diagnóstico
+  const good = [], bad = [], ideas = [];
+  const add = (arr, t, why) => arr.push(`<li>${t}${why ? `<br><small>${why}</small>` : ''}</li>`);
+  if (ret.d1_pct != null && ret.d1_base >= 5) {
+    if (ret.d1_pct >= 35) add(good, `Boa volta no dia seguinte (${ret.d1_pct}%)`, 'jogos casuais bons ficam entre 30% e 40%');
+    else if (ret.d1_pct < 25) add(bad, `Pouca gente volta no dia seguinte (${ret.d1_pct}%)`, 'o normal é 30% a 40%: o começo do jogo precisa prender mais');
+  }
+  if (ret.d7_pct != null && ret.d7_base >= 5) {
+    if (ret.d7_pct >= 12) add(good, `Jogadores continuam depois de uma semana (${ret.d7_pct}%)`);
+    else if (ret.d7_pct < 6) add(bad, `Poucos ficam uma semana (${ret.d7_pct}%)`, 'falta motivo para voltar: metas diárias, eventos, novidades');
+  }
+  if (eng.avg_games_per_active >= 8) add(good, `Quem joga, joga bastante (${fmt(eng.avg_games_per_active, 1)} partidas por jogador)`);
+  if (eng.recurring_players) add(good, `${fmt(eng.recurring_players)} jogadores fiéis`, 'jogaram em 3 dias ou mais no período');
+  const abandon = m.started ? pctOf((m.quits || 0) + Math.max(0, (m.started || 0) - (m.finished || 0)), m.started) : null;
+  if (abandon != null && abandon >= 20) add(bad, `${abandon}% das partidas são largadas no meio`, 'veja na aba Níveis onde as pessoas desistem');
+  if (k.periodUsers && k.ads / k.periodUsers >= 3) add(good, 'Jogadores aceitam bem os anúncios', `${fmt(k.ads / k.periodUsers, 1)} anúncios por jogador no período`);
+  if (!k.buys && k.periodUsers) add(bad, 'Nenhuma compra no período', 'a receita depende só de anúncios');
+  if (dau < 10) { add(bad, `Poucos jogadores por dia (${fmt(dau, 1)})`, 'é o principal limite da receita hoje'); add(ideas, 'Trazer mais jogadores sem pagar', 'vídeos curtos no TikTok/Reels com ganchos fortes; postar com frequência'); }
+  if (k.fatal) add(bad, `${fmt(k.fatal)} erros fecharam o app`, 'aba Erros');
+  if (cpi != null && revPerNew != null && revPerNew < cpi) { add(bad, 'Tráfego pago ainda não se paga', `custa ${brl(cpi)} trazer um jogador e ele rende ${brl(revPerNew)}`); add(ideas, 'Gastar só nas palavras/anúncios que trazem jogador barato'); }
+  const stop = (d.stop_levels || [])[0];
+  if (stop) add(ideas, `Olhar o nível ${stop.level}`, `é onde mais jogadores param (${fmt(stop.players)})`);
+  const notes = hubV('notes', {});
+  (notes.strengths || []).forEach((t) => add(good, esc(t)));
+  (notes.weaknesses || []).forEach((t) => add(bad, esc(t)));
+  (notes.ideas || []).forEach((t) => add(ideas, esc(t)));
+  const col = (cls, title, arr, empty) => `<div class="card ${cls}"><h2><span>${title}</span></h2><ul>${arr.join('') || `<li class="muted">${empty}</li>`}</ul></div>`;
+  $('cDiag').innerHTML = col('g', 'Pontos fortes', good, 'Ainda sem dados suficientes') + col('b', 'Pontos fracos', bad, 'Nada preocupante no período') + col('i', 'O que melhorar', ideas, 'Sem sugestões por enquanto');
+
+  // prazos
+  const today = todayIso();
+  const ms = hubV('milestones', []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  $('cMiles').innerHTML = ms.length ? ms.map((x2) => {
+    const days = Math.round((new Date(x2.date + 'T12:00') - new Date(today + 'T12:00')) / 864e5);
+    const when = x2.done ? '✓ feito' : days < 0 ? `atrasado ${-days}d` : days === 0 ? 'hoje' : `em ${days} dias`;
+    const cls = x2.done ? 'muted' : days < 0 ? 'late' : days <= 3 ? 'soon' : '';
+    return `<div><span class="d">${new Date(x2.date + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span><span class="${cls}">${when}</span><span${x2.done ? ' class="muted" style="text-decoration:line-through"' : ''}>${esc(x2.text)}</span></div>`;
+  }).join('') : '<div class="empty">Nenhum prazo cadastrado</div>';
 }
 
 // ---------- início ----------
