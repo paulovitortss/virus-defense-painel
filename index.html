@@ -201,6 +201,21 @@
   .store { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--grid); font-size: 13.5px; }
   .store:last-child { border-bottom: 0; } .store small { color: var(--text-muted); margin-left: 6px; }
 
+  /* ---- últimos acontecimentos ---- */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  .chips button { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); border-radius: 20px; padding: 4px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .chips button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hap { width: 100%; }
+  .hap > div { display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 9px 2px; border-bottom: 1px solid var(--grid); }
+  .hap > div:last-child { border-bottom: 0; }
+  .hap .i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; background: var(--surface-2); }
+  .hap .i.win { background: var(--good-soft); } .hap .i.lose, .hap .i.err { background: var(--bad-soft); } .hap .i.money { background: var(--warn-soft); } .hap .i.new { background: var(--accent-soft); }
+  .hap .txt { font-size: 13.5px; min-width: 0; } .hap .txt b { font-weight: 650; }
+  .hap .txt small { display: block; color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hap .w { text-align: right; font-size: 12px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hap .w b { display: block; color: var(--text-secondary); font-weight: 600; font-size: 12.5px; }
+  .more { display: block; margin: 10px auto 0; }
+
   /* ---- celular: menu vira faixa no topo ---- */
   @media (max-width: 860px) {
     .layout { flex-direction: column; }
@@ -236,6 +251,7 @@
       <!-- CENTRAL -->
       <section class="view" data-view="central" hidden>
         <div class="hero" id="cHero"></div>
+        <div class="card"><h2><span>Últimos acontecimentos</span><a class="btn" href="#geral">Ver todos →</a></h2><p class="sub">O que aconteceu por último no jogo.</p><div class="hap" id="cHap"></div></div>
         <div class="grid">
           <div class="card"><h2><span>Dinheiro</span><span class="pill" id="cFx" style="flex:0"></span></h2><p class="sub">Tudo o que entrou e saiu no período escolhido.</p><div class="stmt" id="cMoney"></div></div>
           <div class="card"><h2><span>Saúde do jogo</span></h2><p class="sub">Cada número comparado com o que é bom para um jogo casual.</p><div class="health" id="cHealth"></div></div>
@@ -256,6 +272,8 @@
         <div class="tiles" id="tNow"></div>
         <div class="card"><h2><span id="onTitle">Online no período</span></h2><p class="sub" id="onSub">Jogadores com o jogo aberto e quantos estavam numa partida (horário de Brasília).</p>
           <div class="legend"><span><i style="background:var(--series-1)"></i>Online</span><span><i style="background:var(--series-2)"></i>Em partida</span></div><div id="chOnline"></div></div>
+        <div class="card"><h2><span>Últimos acontecimentos</span><button class="btn" data-csv="hap">⬇ CSV</button></h2><p class="sub">O que os jogadores fizeram por último (qualquer período, mais recente primeiro).</p>
+          <div class="chips" id="hapChips"></div><div class="hap" id="hap"></div><button class="btn more" id="hapMore">Mostrar mais</button></div>
         <h3 class="st"><span>Hoje</span></h3>
         <div class="tiles" id="tToday"></div>
         <h3 class="st"><span>No período</span></h3>
@@ -368,7 +386,7 @@
 const BASE = 'https://zcpuxpxdjzzpwgcshurk.supabase.co/rest/v1/rpc/';
 const URL_RPC = BASE + 'vd_dashboard', URL_EXTRA = BASE + 'vd_dashboard_extra';
 const URL_PLAYERS = BASE + 'vd_dashboard_players', URL_PLAYER = BASE + 'vd_player_events';
-const URL_HUB = BASE + 'vd_hub';
+const URL_HUB = BASE + 'vd_hub', URL_HAP = BASE + 'vd_happenings';
 const KEY = 'sb_publishable_LM35keCFD0VFEpeVAY-jHA_zszXqTss';
 const LS_PERIOD = 'vd-dashboard-period';
 
@@ -672,7 +690,11 @@ function csvOf(el) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-csv]'); if (!b) return;
-  const csv = csvOf($(CSV_SRC[b.dataset.csv]));
+  const plain = (h) => { const t = document.createElement('div'); t.innerHTML = h; return t.innerText; };
+  const hapCsv = (list) => { const q = (v) => { v = String(v ?? '').replace(/\s+/g, ' ').trim(); return /[",;\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+    return ['quando,jogador,aparelho,acontecimento,detalhe', ...list.map((e) => { const [, , t, det] = hapText(e); return [when(e.at), e.dev, PLATFORMS[e.platform] || e.platform || '', plain(t), plain(det)].map(q).join(','); })].join('\n'); };
+  const csv = b.dataset.csv === 'hap' ? hapCsv(lastHap.filter((e) => hapKind === 'all' || hapText(e)[4] === hapKind))
+    : b.dataset.csv === 'feed' ? hapCsv((lastD && lastD.recent) || []) : csvOf($(CSV_SRC[b.dataset.csv]));
   if (!csv) return;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -681,7 +703,7 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- dados ----------
-let lastD = null, lastX = null, lastHub = null, timer = null;
+let lastD = null, lastX = null, lastHub = null, lastHap = [], timer = null;
 const post = async (url, body) => {
   const r = await fetch(url, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -694,9 +716,9 @@ async function loadPlayers() {
 async function load() {
   if (!lastD) $('updated').textContent = 'Carregando…';
   const args = { p_days: range.days, p_to: range.to };
-  const [d, x, h] = await Promise.allSettled([post(URL_RPC, { p_token: null, ...args }), post(URL_EXTRA, args), post(URL_HUB, {})]);
+  const [d, x, h, hp] = await Promise.allSettled([post(URL_RPC, { p_token: null, ...args }), post(URL_EXTRA, args), post(URL_HUB, {}), post(URL_HAP, { p_limit: 200 })]);
   if (d.status === 'rejected') { $('updated').textContent = `Não consegui carregar (${d.reason.message}). Tentando de novo em 30 segundos.`; return; }
-  lastD = d.value; lastX = x.status === 'fulfilled' ? x.value : null; lastHub = h.status === 'fulfilled' ? h.value : lastHub;
+  lastD = d.value; lastX = x.status === 'fulfilled' ? x.value : null; lastHub = h.status === 'fulfilled' ? h.value : lastHub; if (hp.status === 'fulfilled') lastHap = hp.value || [];
   renderAll();
   loadPlayers();
   $('updated').textContent = `Atualizado às ${new Date(lastD.generated_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`
@@ -725,6 +747,7 @@ function renderAll() {
   badges.erros = errCount ? { text: fmt(errCount), cls: fatal ? 'red' : '' } : null;
   renderNav();
 
+  renderHap();
   renderCentral(d, x, { daily, sum, periodUsers, games, ads, buys, fatal, errCount });
 
   // VISÃO GERAL
@@ -873,8 +896,8 @@ function renderAll() {
     ['Na última hora', fmt(new Set(recent.filter((e) => new Date(e.at) > hourAgo).map((e) => e.dev)).size), 'jogadores entre os últimos 40 eventos'],
     ['Último evento', lastEv == null ? '—' : lastEv < 1 ? 'agora' : lastEv < 60 ? `${lastEv} min` : `${Math.round(lastEv / 60)} h`, lastEv == null ? '' : 'atrás'],
   ]);
-  $('feed').innerHTML = recent.length ? recent.map((e) =>
-    `<div><span class="t">${clock(e.at)}</span><span class="t">${esc(e.dev)}</span><span class="t">${esc(PLATFORMS[e.platform] || e.platform || '')}</span><span class="p">${esc(eventText(e))}</span></div>`).join('') : '<div class="empty">Nenhum evento ainda</div>';
+  $('feed').className = 'hap'; $('feed').style.cssText = 'max-height:640px;overflow:auto';
+  $('feed').innerHTML = hapRows(recent);
 
   // ERROS
   tiles('tErr', [
@@ -896,6 +919,58 @@ function renderAll() {
   table($('events'), [{ t: 'Evento' }, { t: 'Vezes', n: 1 }, { t: 'Jogadores', n: 1 }],
     (d.events || []).map((e) => [esc(EVENTS[e.name] || e.name), fmt(e.count), fmt(e.users)]));
 }
+
+// ---------- últimos acontecimentos ----------
+const HAP_KINDS = [{ k: 'all', l: 'Tudo' }, { k: 'game', l: 'Partidas' }, { k: 'money', l: 'Anúncios e compras' }, { k: 'player', l: 'Jogadores' }, { k: 'err', l: 'Erros' }];
+let hapKind = 'all', hapShow = 25;
+/** Acontecimento em frase: [ícone, classe do ícone, texto, detalhe, grupo] */
+function hapText(e) {
+  const p = e.params || {}, yes = (v) => v === true || v === 1 || v === '1' || v === 'true';
+  const lv = p.level != null ? `nível ${p.level}` : '', mode = p.mode ? (MODES[p.mode] || p.mode) : '';
+  switch (e.name) {
+    case 'session_start': return e.first
+      ? ['🆕', 'new', '<b>Jogador novo</b> abriu o jogo pela primeira vez', [PLATFORMS[e.platform]].filter(Boolean).join(''), 'player']
+      : ['📲', '', 'Abriu o jogo', [lv && `está no ${lv}`, p.league && `liga ${p.league}`, p.games != null && `${fmt(p.games)} partidas na vida`, yes(p.resumed) && 'voltou depois de 30+ min'].filter(Boolean).join(' · '), 'player'];
+    case 'level_end': {
+      const det = [mode, p.seconds != null && secLabel(p.seconds), p.revives ? `reviveu ${p.revives}x` : ''].filter(Boolean).join(' · ');
+      if (p.result === 'win') return ['🏆', 'win', `<b>Venceu</b> o ${lv}`, det, 'game'];
+      if (p.result === 'quit') return ['🏳️', '', `Desistiu do ${lv}`, det, 'game'];
+      return ['💀', 'lose', `<b>Perdeu</b> no ${lv}${p.progress != null ? ` com ${p.progress}% contido` : ''}`, det, 'game'];
+    }
+    case 'level_up': return ['⬆️', 'win', `Chegou ao <b>${lv}</b>`, '', 'game'];
+    case 'revive': return ['❤️', '', `Reviveu ${p.method === 'ad' ? 'vendo um vídeo' : 'com gemas'}`, lv, p.method === 'ad' ? 'money' : 'game'];
+    case 'ad_rewarded': return ['🎬', 'money', 'Assistiu a um <b>vídeo premiado</b>', [PLACES[p.placement] || p.placement, p.completed != null && !yes(p.completed) ? 'fechou antes do fim' : ''].filter(Boolean).join(' · '), 'money'];
+    case 'ad_interstitial': return ['📺', 'money', 'Viu um anúncio entre partidas', PLACES[p.placement] || p.placement || '', 'money'];
+    case 'iap_purchase': return ['💳', 'money', `<b>Comprou</b> ${esc(SKUS[p.sku] || p.sku || 'um item')}`, p.price ? String(p.price) : '', 'money'];
+    case 'rank_up': return ['🥇', 'win', `Subiu para a <b>liga ${esc(p.league)}</b>`, yes(p.doubled) ? 'prêmio em dobro' : '', 'player'];
+    case 'daily_reward': return ['🎁', '', `Pegou a recompensa diária${p.day != null ? ` (dia ${p.day})` : ''}`, yes(p.doubled) ? 'dobrou com vídeo' : '', 'player'];
+    case 'app_error': return ['⚠️', 'err', `<b>Erro</b>: ${esc(WHERE[p.where] || p.where || 'app')}${yes(p.fatal) ? ' (fechou o app)' : ''}`, esc(String(p.msg || '').slice(0, 90)), 'err'];
+    case 'review_prompt': return ['⭐', '', 'Recebeu o pedido de avaliação', '', 'player'];
+    case 'notify_permission': return ['🔔', '', `${yes(p.granted) ? 'Aceitou' : 'Recusou'} as notificações`, '', 'player'];
+    case 'update_prompt': return ['🔄', '', 'Viu o aviso de atualização', ({ shown: 'mostrado', update: 'foi atualizar', later: 'deixou para depois' }[p.action] || p.action || ''), 'player'];
+    default: {
+      const ICONS = { screen_view: '🧭', session_end: '🚪', earn_virtual_currency: '🪙', spend_virtual_currency: '🛒', upgrade_buy: '🔧', help_pack: '🆘', chest: '📦',
+        rescue: '🐹', mode_intro: '📖', ad_banner: '🪧', ad_unavailable: '🚫', idle_claim: '💤', level_start: '▶️' };
+      const full = eventText(e), name = EVENTS[e.name] || e.name;
+      return [ICONS[e.name] || '•', e.name === 'ad_unavailable' ? 'err' : '', esc(name), esc(full.slice(name.length).replace(/^ · /, '')), e.name === 'level_start' ? 'game' : 'player'];
+    }
+  }
+}
+const agoShort = (iso) => { const m = (Date.now() - new Date(iso)) / 6e4; return m < 1 ? 'agora' : m < 60 ? `há ${Math.round(m)} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`; };
+function hapRows(list) {
+  return list.map((e) => { const [ic, cls, txt, det] = hapText(e);
+    return `<div><span class="i ${cls}">${ic}</span><span class="txt">${txt}<small>Jogador <b>${esc(e.dev)}</b>${e.platform ? ' · ' + esc(PLATFORMS[e.platform] || e.platform) : ''}${det ? ' · ' + det : ''}</small></span><span class="w"><b>${agoShort(e.at)}</b>${clock(e.at)}</span></div>`; }).join('')
+    || '<div class="empty" style="display:block">Nada por aqui ainda</div>';
+}
+function renderHap() {
+  $('hapChips').innerHTML = HAP_KINDS.map((c) => `<button data-k="${c.k}" class="${c.k === hapKind ? 'on' : ''}">${c.l}</button>`).join('');
+  const list = lastHap.filter((e) => hapKind === 'all' || hapText(e)[4] === hapKind);
+  $('hap').innerHTML = hapRows(list.slice(0, hapShow));
+  $('hapMore').hidden = list.length <= hapShow;
+  $('cHap').innerHTML = hapRows(lastHap.slice(0, 6));
+}
+$('hapChips').addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b) return; hapKind = b.dataset.k; hapShow = 25; renderHap(); });
+$('hapMore').addEventListener('click', () => { hapShow += 50; renderHap(); });
 
 // ---------- central ----------
 /* Dados de fora do jogo ficam na tabela vd_hub (chave → JSON), lidos por vd_hub():
