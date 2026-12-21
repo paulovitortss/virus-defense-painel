@@ -216,6 +216,36 @@
   .hap .w b { display: block; color: var(--text-secondary); font-weight: 600; font-size: 12.5px; }
   .more { display: block; margin: 10px auto 0; }
 
+  /* ---- conteúdo (agente) ---- */
+  .ag-steps { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 4px 0 2px; }
+  .ag-step { border-radius: 10px; padding: 8px 8px 7px; background: var(--surface-2); font-size: 12px; min-width: 0; }
+  .ag-step b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag-step small { display: block; color: var(--text-muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag-step.ok { background: var(--good-soft); } .ag-step.ok b::before { content: "✓ "; color: var(--good); }
+  .ag-step.andamento { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); } .ag-step.andamento b::before { content: "● "; color: var(--accent); }
+  .ag-step.esperando { background: var(--warn-soft); } .ag-step.esperando b::before { content: "⏳ "; }
+  .ag-step.erro { background: var(--bad-soft); } .ag-step.erro b::before { content: "✕ "; color: var(--bad); }
+  .ag-step.pulado { opacity: .5; }
+  .ag-list > div { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+  .ag-list > div:last-child { border-bottom: 0; }
+  .ag-cap { width: 72px; height: 128px; border-radius: 10px; object-fit: cover; background: var(--surface-3); display: block; }
+  .ag-main { min-width: 0; }
+  .ag-main b { font-size: 14px; } .ag-main .meta { color: var(--text-muted); font-size: 12px; margin: 2px 0 6px; }
+  .ag-main .hook { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+  .ag-mini { display: flex; gap: 3px; margin-bottom: 8px; } .ag-mini i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3); }
+  .ag-mini i.ok { background: var(--good); } .ag-mini i.andamento { background: var(--accent); } .ag-mini i.esperando { background: var(--warn); } .ag-mini i.erro { background: var(--bad); }
+  .ag-side { text-align: right; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+  .ag-side .score { font-size: 22px; font-weight: 750; color: var(--text-primary); line-height: 1.1; }
+  .ag-side .score.lo { color: var(--bad); } .ag-side .score.hi { color: var(--good); }
+  details.ag-det summary { cursor: pointer; font-size: 12.5px; color: var(--accent); font-weight: 600; }
+  .ag-det .in { margin-top: 10px; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
+  .ag-det .txt { font-size: 12.5px; color: var(--text-secondary); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+  .ag-crit { display: grid; grid-template-columns: 1fr 120px 28px; gap: 8px; align-items: center; font-size: 12px; padding: 2px 0; }
+  .ag-crit .track { height: 8px; background: var(--surface-2); border-radius: 5px; overflow: hidden; } .ag-crit .bar { height: 8px; border-radius: 5px; }
+  .ag-idea { display: flex; gap: 8px; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--grid); } .ag-idea:last-child { border-bottom: 0; }
+  .ag-idea.used { color: var(--text-muted); text-decoration: line-through; }
+  @media (max-width: 860px) { .ag-steps { grid-template-columns: repeat(4, 1fr); } .ag-det .in { grid-template-columns: 1fr; } }
+
   /* ---- celular: menu vira faixa no topo ---- */
   @media (max-width: 860px) {
     .layout { flex-direction: column; }
@@ -267,6 +297,16 @@
       </section>
 
       <!-- VISÃO GERAL -->
+      <section class="view" data-view="conteudo" hidden>
+        <div class="tiles" id="agTiles"></div>
+        <div class="card"><h2><span id="agNowTitle">Vídeo do dia</span><span class="pill" id="agNowPill" style="flex:0"></span></h2><p class="sub" id="agNowSub">Cada etapa do agente: ideia → cenas → voz → vídeo → revisão → sua aprovação → postado → métricas.</p><div class="ag-steps" id="agSteps"></div><div id="agNowExtra"></div></div>
+        <div class="card"><h2><span>Vídeos</span></h2><p class="sub">Tudo o que o agente produziu, do mais novo ao mais antigo. A nota é a média do revisor contra o seu gosto (0–10).</p><div class="ag-list" id="agList"></div></div>
+        <div class="grid">
+          <div class="card"><h2><span>Banco de ideias</span></h2><p class="sub">Riscadas = já viraram vídeo.</p><div id="agIdeas"></div></div>
+          <div class="card"><h2><span>Como o agente funciona</span></h2><p class="sub">Rotina diária automática.</p><div id="agHow" class="txt" style="font-size:13px;color:var(--text-secondary)"></div></div>
+        </div>
+      </section>
+
       <section class="view" data-view="geral" hidden>
         <h3 class="st"><span>Agora <span class="hint">· atualiza sozinho a cada 30 segundos</span></span></h3>
         <div class="tiles" id="tNow"></div>
@@ -545,6 +585,7 @@ async function openPlayer(dev) {
 // ---------- seções (menu) ----------
 const VIEWS = [
   { key: 'central', label: 'Central', icon: '🧭', group: 'Projeto', desc: 'Visão geral do projeto: dinheiro, saúde do jogo, divulgação e próximos passos.' },
+  { key: 'conteudo', label: 'Conteúdo (agente)', icon: '🎬', group: 'Projeto', desc: 'O agente que cria, revisa e posta um vídeo por dia no TikTok: em que etapa está, notas e resultados.' },
   { key: 'geral', label: 'Visão geral', icon: '📊', group: 'Jogo', desc: 'Quem está jogando agora e o resumo do período.' },
   { key: 'partidas', label: 'Partidas', icon: '🎮', group: 'Jogo', desc: 'Quantas partidas, como terminam, duração e modos de jogo.' },
   { key: 'niveis', label: 'Níveis', icon: '🧗', group: 'Jogo', desc: 'Dificuldade de cada nível e onde os jogadores param.' },
@@ -749,6 +790,7 @@ function renderAll() {
 
   renderHap();
   renderCentral(d, x, { daily, sum, periodUsers, games, ads, buys, fatal, errCount });
+  renderConteudo();
 
   // VISÃO GERAL
   const on = x.online_24h || [], onNow = on[on.length - 1] || {};
@@ -981,7 +1023,7 @@ $('hapMore').addEventListener('click', () => { hapShow += 50; renderHap(); });
    finance: { usd_brl, ad_spend:[{date,platform,amount,currency}], ad_revenue:[...], iap_revenue:[...] }
    admob_payout: { threshold, balance, currency }  · campaigns: [{platform,name,status,budget,period,note,spend,installs}]
    content: [{platform,title,posted_at,url,views,likes,comments,status}] · stores: [{store,status,version,rating,ratings}]
-   milestones: [{date,text,done}] · notes: { strengths:[], weaknesses:[], ideas:[] } */
+   milestones: [{date,text,done}] · notes: { strengths:[], weaknesses:[], ideas:[] } · agente: ver renderConteudo */
 const hubV = (k, def) => (lastHub && lastHub[k] && lastHub[k].v != null ? lastHub[k].v : def);
 const brl = (v) => 'R$ ' + fmt(v, 2);
 const NODATA = '<span class="pending">sem dados ainda</span>';
@@ -1093,7 +1135,8 @@ function renderCentral(d, x, k) {
     return `<div class="camp"><span class="logo ${cls}">${ch}</span><span><b>${esc(c.name)}</b><small>${meta}</small></span>
       <span class="r">${statusPill(c.status)}<small>${esc(c.budget || '')}${nums ? (c.budget ? ' · ' : '') + nums : ''}</small></span></div>`;
   }).join('') || '<div class="empty">Nenhuma campanha cadastrada</div>';
-  const posts = hubV('content', []);
+  const agPosts = (hubV('agente', {}).videos || []).filter((v) => v.post?.url).map((v) => ({ platform: 'TikTok', title: v.titulo, posted_at: v.post.at, url: v.post.url, views: v.metricas?.views ?? null, likes: v.metricas?.curtidas ?? null, comments: v.metricas?.comentarios ?? null }));
+  const posts = [...hubV('content', []), ...agPosts];
   const done = posts.filter((p) => p.posted_at).sort((a, b) => b.posted_at.localeCompare(a.posted_at));
   const last = done[0];
   const ago = (iso) => { const h = (Date.now() - new Date(iso)) / 36e5; return h < 1 ? 'agora há pouco' : h < 48 ? `há ${Math.round(h)} h` : `há ${Math.round(h / 24)} dias`; };
@@ -1120,6 +1163,67 @@ function renderCentral(d, x, k) {
     ? `<div class="goal"><i style="width:0"></i></div><span class="pending">Saldo ainda não registrado · mínimo para saque US$ ${fmt(thr)}</span>`
     : `<div class="goal"><i style="width:${Math.min(100, (bal / thr) * 100)}%"></i></div><span class="muted">US$ ${fmt(bal, 2)} de US$ ${fmt(thr)} · faltam US$ ${fmt(Math.max(0, thr - bal), 2)}</span>`;
 }
+
+// ---------- conteúdo (agente) ----------
+/* vd_hub 'agente' (gravado por tools/ad-videos/agente/painel.mjs):
+   { atualizado, creditos, renova, horario, voz, proxima, etapas:[...], ideias:[{titulo,usada}],
+     videos:[{dia,titulo,sentimento,gancho,roteiro,legenda,cenas,duracao,capa,notas:{media,criterios,resultado},
+              revisao:{alertas,...}, etapas:{etapa:{st,at,detalhe}}, atual, post:{url,at}, metricas:{views,curtidas,comentarios}}] } */
+const AG_LBL = { ideia: 'Ideia e roteiro', cenas: 'Cenas', voz: 'Voz', video: 'Vídeo', revisao: 'Revisão', aprovacao: 'Sua aprovação', postado: 'Postado', metricas: 'Métricas' };
+const AG_ST = { ok: 'feito', andamento: 'em andamento', esperando: 'esperando', erro: 'erro', pulado: 'pulado' };
+const agWhen = (iso) => iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+function agStatus(v) {
+  if (!v) return ['—', 'off'];
+  const e = v.etapas || {};
+  if (Object.values(e).some((x) => x.st === 'erro')) return ['com erro', 'warn'];
+  if (e.aprovacao?.st === 'esperando') return ['esperando sua aprovação', 'plan'];
+  if (e.postado?.st === 'ok') return ['postado', 'on'];
+  if (v.atual) return [`${AG_LBL[v.atual] || v.atual}: ${AG_ST[e[v.atual]?.st] || ''}`, 'plan'];
+  return ['em produção', 'plan'];
+}
+function renderConteudo() {
+  const ag = hubV('agente', null);
+  if (!ag) { $('agTiles').innerHTML = ''; $('agSteps').innerHTML = '<div class="empty">O agente ainda não enviou dados.</div>'; return; }
+  const vids = ag.videos || [], posted = vids.filter((v) => v.etapas?.postado?.st === 'ok');
+  const scored = vids.filter((v) => v.notas?.media != null);
+  const views = posted.reduce((a, v) => a + (v.metricas?.views || 0), 0);
+  tiles('agTiles', [
+    ['Vídeos feitos', fmt(vids.length), `${fmt(posted.length)} postados`],
+    ['Nota média do revisor', scored.length ? fmt(scored.reduce((a, v) => a + v.notas.media, 0) / scored.length, 1) : '—', 'de 0 a 10, contra o seu gosto'],
+    ['Visualizações', posted.some((v) => v.metricas) ? fmt(views) : '—', 'soma dos vídeos do agente'],
+    ['Créditos de voz', ag.creditos != null ? fmt(ag.creditos) : '—', ag.renova ? `ElevenLabs · renova ${new Date(ag.renova + 'T12:00').toLocaleDateString('pt-BR')}` : 'ElevenLabs', ag.creditos != null && ag.creditos < 3000 ? 'bad' : ''],
+    ['Rotina', `<span style="font-size:20px">${esc(ag.horario || '—')}</span>`, ag.proxima ? `próxima: ${agWhen(ag.proxima)}` : `atualizado ${agWhen(ag.atualizado)}`],
+  ]);
+  const cur = vids[0];
+  const [stTxt, stCls] = agStatus(cur);
+  $('agNowTitle').textContent = cur ? `Vídeo de ${new Date(cur.dia + 'T12:00').toLocaleDateString('pt-BR')} · ${cur.titulo}` : 'Vídeo do dia';
+  $('agNowPill').className = 'pill ' + stCls; $('agNowPill').textContent = stTxt;
+  const et = ag.etapas || Object.keys(AG_LBL);
+  $('agSteps').innerHTML = cur ? et.map((k) => { const s = cur.etapas?.[k]; return `<div class="ag-step ${s?.st || ''}" ${s?.detalhe ? `data-tip="${esc(s.detalhe)}"` : ''}><b>${AG_LBL[k] || k}</b><small>${s ? `${AG_ST[s.st] || s.st} · ${agWhen(s.at)}` : 'pendente'}</small></div>`; }).join('') : '';
+  const waiting = cur && cur.etapas?.aprovacao?.st === 'esperando';
+  $('agNowExtra').innerHTML = waiting ? `<div class="last-post" style="margin-top:12px"><span class="ic">👀</span><div><b>O vídeo está pronto e esperando o seu "pode postar"</b><span>Responda na conversa com o agente no Claude.</span></div></div>` : '';
+  $('agList').innerHTML = vids.map((v) => {
+    const [t, c] = agStatus(v);
+    const m = v.metricas, sc = v.notas?.media;
+    const crit = (v.notas?.criterios || []).map((x) => `<div class="ag-crit"><span>${esc(x.c)}</span><span class="track"><span class="bar" style="display:block;width:${x.n * 10}%;background:${x.n < 7 ? 'var(--bad)' : x.n >= 8 ? 'var(--good)' : 'var(--warn)'}"></span></span><b class="n">${fmt(x.n)}</b></div>`).join('');
+    const alerts = (v.revisao?.alertas || []).map((a) => `<div style="color:var(--bad)">⚠ ${esc(a)}</div>`).join('');
+    return `<div>${v.capa ? `<img class="ag-cap" src="${v.capa}" alt="">` : '<div class="ag-cap"></div>'}
+      <div class="ag-main"><b>${v.post?.url ? `<a href="${esc(v.post.url)}" target="_blank" rel="noopener">${esc(v.titulo)}</a>` : esc(v.titulo)}</b>
+        <div class="meta">${new Date(v.dia + 'T12:00').toLocaleDateString('pt-BR')}${v.duracao ? ` · ${fmt(v.duracao, 1)} s` : ''}${v.sentimento ? ` · sentimento: ${esc(v.sentimento)}` : ''} · <span class="pill ${c}">${esc(t)}</span></div>
+        <div class="ag-mini">${et.map((k) => `<i class="${v.etapas?.[k]?.st || ''}" data-tip="${AG_LBL[k]}: ${AG_ST[v.etapas?.[k]?.st] || 'pendente'}"></i>`).join('')}</div>
+        ${v.gancho ? `<div class="hook">Gancho: “${esc(v.gancho)}”</div>` : ''}
+        <details class="ag-det" data-dia="${esc(v.dia)}" ${agOpen.has(v.dia) ? 'open' : ''}><summary>Roteiro, notas e legenda</summary><div class="in">
+          <div><div class="txt">${esc(v.roteiro || '')}</div>${v.legenda ? `<div class="txt" style="margin-top:8px">📝 ${esc(v.legenda)}</div>` : ''}${v.cenas?.length ? `<div class="meta" style="margin-top:6px">Cenas: ${v.cenas.map(esc).join(' → ')}</div>` : ''}</div>
+          <div>${crit || '<div class="empty">Sem notas ainda</div>'}${v.notas?.resultado ? `<div class="meta" style="margin-top:6px">${esc(v.notas.resultado)}</div>` : ''}${alerts}</div>
+        </div></details></div>
+      <div class="ag-side"><div class="score ${sc == null ? '' : sc < 7 ? 'lo' : sc >= 8 ? 'hi' : ''}">${sc == null ? '—' : fmt(sc, 1)}</div>nota<br>${m ? `<b style="color:var(--text-primary)">${fmt(m.views)}</b> views<br>${fmt(m.curtidas)} curtidas · ${fmt(m.comentarios)} coment.` : v.post?.url ? 'métricas em breve' : ''}</div></div>`;
+  }).join('') || '<div class="empty">Nenhum vídeo ainda</div>';
+  const ideas = ag.ideias || [];
+  $('agIdeas').innerHTML = ideas.map((i) => `<div class="ag-idea ${i.usada ? 'used' : ''}">${i.usada ? '✓' : '💡'} ${esc(i.titulo)}</div>`).join('') || '<div class="empty">—</div>';
+  $('agHow').innerHTML = `1. Busca números reais do jogo e escolhe uma ideia que ainda não foi usada.<br>2. Escreve o roteiro e confere as cenas sem voz.<br>3. Gera a voz (${esc(ag.voz || 'ElevenLabs')}) e monta o vídeo só com narração.<br>4. O revisor dá nota contra o seu gosto; abaixo de 7 refaz (até 2 vezes).<br>5. Te avisa e espera o seu “pode postar”.<br>6. Posta no TikTok pelo seu Chrome e, dias depois, anota as visualizações.`;
+}
+const agOpen = new Set();
+document.addEventListener('toggle', (e) => { const d = e.target; if (d.classList?.contains('ag-det')) { if (d.open) agOpen.add(d.dataset.dia); else agOpen.delete(d.dataset.dia); } }, true);
 
 // ---------- início ----------
 $('refresh').addEventListener('click', load);
